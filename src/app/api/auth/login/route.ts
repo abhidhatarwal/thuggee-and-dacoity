@@ -27,7 +27,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: auth.error }, { status: 401 });
   }
 
-  const isHttps = req.url.startsWith("https://") || req.headers.get("x-forwarded-proto") === "https";
+  const isHttps =
+    process.env.NODE_ENV === "production" ||
+    req.url.startsWith("https://") ||
+    req.headers.get("x-forwarded-proto") === "https";
   const res = NextResponse.json({ user: auth.user });
   if (auth.token) {
     res.cookies.set(SESSION_COOKIE_NAME, auth.token, {

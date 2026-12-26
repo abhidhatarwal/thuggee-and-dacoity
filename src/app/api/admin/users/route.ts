@@ -3,15 +3,16 @@ import { z } from "zod";
 import { canActorAssignRole } from "@/lib/rbac";
 import { AuthError, requireRole } from "@/lib/services/auth";
 import { createOrUpdateStaffUser, listUsersAdmin } from "@/lib/services/repository";
+import { strongPasswordSchema } from "@/lib/validation";
 
 const userSchema = z.object({
-  id: z.string().optional(),
+  id: z.string().max(80).optional(),
   email: z.string().trim().email(),
   fullName: z.string().trim().min(2).max(120),
   roleSlug: z.enum(["super_admin", "admin", "editor", "researcher", "subscriber"]),
   title: z.string().trim().max(160).optional(),
   isActive: z.boolean().default(true),
-  password: z.string().min(10).optional().or(z.literal("")),
+  password: strongPasswordSchema.optional().or(z.literal("")),
 });
 
 export async function GET() {
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Unable to save user." },
+      { error: "Unable to save user record." },
       { status: 500 }
     );
   }

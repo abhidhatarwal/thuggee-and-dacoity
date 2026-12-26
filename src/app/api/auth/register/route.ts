@@ -42,7 +42,10 @@ export async function POST(req: Request) {
     ctaUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/research`,
   });
 
-  const isHttps = req.url.startsWith("https://") || req.headers.get("x-forwarded-proto") === "https";
+  const isHttps =
+    process.env.NODE_ENV === "production" ||
+    req.url.startsWith("https://") ||
+    req.headers.get("x-forwarded-proto") === "https";
   const res = NextResponse.json({ user: created.user }, { status: 201 });
   if (created.token) {
     res.cookies.set(SESSION_COOKIE_NAME, created.token, {

@@ -368,5 +368,21 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     expect(csvRes.headers()["x-content-type-options"]).toBe("nosniff");
     const csvBody = await csvRes.text();
     expect(csvBody).toContain(`"'=2+2"`);
+
+    // Unauthenticated /api/health must not expose integration status, cross-origin mutating API call must be blocked (403), and /account must require auth
+    await page.context().clearCookies();
+    const anonHealth = await page.request.get("/api/health");
+    expect(anonHealth.status()).toBe(200);
+    const healthJson = (await anonHealth.json()) as Record<string, unknown>;
+    expect(healthJson.integrations).toBeUndefined();
+
+    const csrfProbe = await page.request.post("/api/contact", {
+      headers: { Origin: "https://evil.example" },
+      data: { fullName: "CSRF Probe", email: "probe@evil.example", subject: "Test", category: "general", message: "Test message payload." },
+    });
+    expect(csrfProbe.status()).toBe(403);
+
+    await page.goto("/account");
+    await expect(page).toHaveURL(/\/auth\/login\?redirect=%2Faccount/);
   });
 });
