@@ -33,23 +33,23 @@ export function TddInstitutionalEmail({
     <Html>
       <Head />
       <Preview>{previewText}</Preview>
-      <Body style={{ backgroundColor: "#F4F0E7", fontFamily: "Inter, Arial, sans-serif", margin: 0, padding: "24px 0" }}>
-        <Container style={{ backgroundColor: "#FFFFFF", border: "1px solid #E2DDD2", maxWidth: "600px", margin: "0 auto" }}>
-          <Section style={{ backgroundColor: "#101A2C", padding: "28px 32px", borderBottom: "3px solid #B69A62" }}>
-            <Text style={{ color: "#B69A62", fontSize: "11px", letterSpacing: "2.5px", margin: "0 0 6px 0", textTransform: "uppercase" }}>
+      <Body style={{ backgroundColor: "#EDE7DB", fontFamily: "Courier New, Courier, Georgia, monospace", margin: 0, padding: "24px 0" }}>
+        <Container style={{ backgroundColor: "#E4DDD0", border: "1px solid #2C1E12", maxWidth: "600px", margin: "0 auto" }}>
+          <Section style={{ backgroundColor: "#2C1E12", padding: "24px 28px", borderBottom: "2px solid #111111" }}>
+            <Text style={{ color: "#CFC0A3", fontSize: "10px", letterSpacing: "2px", margin: "0 0 6px 0", textTransform: "uppercase" }}>
               TDD · INSIGHT UNVEILED
             </Text>
-            <Heading style={{ color: "#FFFFFF", fontFamily: "Georgia, serif", fontSize: "20px", fontWeight: 700, margin: 0 }}>
+            <Heading style={{ color: "#EDE7DB", fontFamily: "Courier New, Courier, monospace", fontSize: "18px", fontWeight: 700, letterSpacing: "1px", margin: 0, textTransform: "uppercase" }}>
               Thuggee and Dacoity Department
             </Heading>
           </Section>
 
-          <Section style={{ padding: "32px" }}>
-            <Heading style={{ color: "#101A2C", fontFamily: "Georgia, serif", fontSize: "22px", margin: "0 0 16px 0" }}>
+          <Section style={{ padding: "28px" }}>
+            <Heading style={{ color: "#111111", fontFamily: "Georgia, serif", fontSize: "20px", margin: "0 0 16px 0" }}>
               {heading}
             </Heading>
             {bodyParagraphs.map((paragraph, idx) => (
-              <Text key={idx} style={{ color: "#17191D", fontSize: "15px", lineHeight: "1.65", margin: "0 0 14px 0" }}>
+              <Text key={idx} style={{ color: "#111111", fontSize: "14px", lineHeight: "1.65", margin: "0 0 14px 0" }}>
                 {paragraph}
               </Text>
             ))}
@@ -58,21 +58,23 @@ export function TddInstitutionalEmail({
                 <Button
                   href={ctaUrl}
                   style={{
-                    backgroundColor: "#101A2C",
-                    color: "#FFFFFF",
-                    fontSize: "14px",
-                    fontWeight: 600,
+                    backgroundColor: "#2C1E12",
+                    color: "#EDE7DB",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    letterSpacing: "1px",
                     padding: "12px 22px",
                     textDecoration: "none",
-                    border: "1px solid #B69A62",
+                    textTransform: "uppercase",
+                    border: "1px solid #111111",
                   }}
                 >
                   {ctaLabel}
                 </Button>
               </Section>
             )}
-            <Hr style={{ borderColor: "#E6E1D6", margin: "24px 0" }} />
-            <Text style={{ color: "#747D89", fontSize: "12px", lineHeight: "1.5", margin: 0 }}>
+            <Hr style={{ borderColor: "#4A3522", margin: "24px 0" }} />
+            <Text style={{ color: "#4A3522", fontSize: "11px", lineHeight: "1.5", margin: 0 }}>
               {footerNote}
             </Text>
           </Section>

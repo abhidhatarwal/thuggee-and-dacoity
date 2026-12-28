@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { getContactDeskInfo } from "@/lib/email-senders";
 import type { ContactEnquiry } from "@/lib/types";
 import { formatInstitutionalDate } from "@/lib/utils";
 
@@ -21,7 +23,9 @@ export function EnquiriesAdminClient({ enquiries }: { enquiries: ContactEnquiry[
     <div className="space-y-6">
       <div className="border-b border-[#4A3522] pb-4">
         <h1 className="font-serif-display text-2xl font-bold text-[#111111]">Contact Enquiries</h1>
-        <p className="text-xs text-[#4A3522]">Private administrative inbox for submitted institutional enquiries.</p>
+        <p className="text-xs text-[#4A3522]">
+          Private administrative inbox for submitted institutional enquiries with automated desk routing.
+        </p>
       </div>
 
       <div className="space-y-4">
@@ -30,33 +34,52 @@ export function EnquiriesAdminClient({ enquiries }: { enquiries: ContactEnquiry[
             No contact enquiries received yet.
           </div>
         ) : (
-          enquiries.map((e) => (
-            <div key={e.id} className="border border-[#4A3522] bg-[#E4DDD0] p-5 space-y-2 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span className="bg-[#2C1E12] px-2 py-0.5 text-[10px] font-semibold text-[#EDE7DB] uppercase">
-                    {e.category}
-                  </span>
-                  <h2 className="font-serif-display mt-1 text-lg font-bold text-[#111111]">{e.subject}</h2>
-                  <p className="text-[#4A3522]">
-                    {e.fullName} ({e.email}){e.organisation ? ` · ${e.organisation}` : ""} · {formatInstitutionalDate(e.createdAt)}
-                  </p>
+          enquiries.map((e) => {
+            const desk = getContactDeskInfo(e.category);
+            const replyHref = `/admin/email?to=${encodeURIComponent(e.email)}&subject=${encodeURIComponent(
+              `Re: ${e.subject}`
+            )}&from=${encodeURIComponent(desk.email)}`;
+            return (
+              <div key={e.id} className="border border-[#4A3522] bg-[#E4DDD0] p-5 space-y-2 text-xs">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="bg-[#2C1E12] px-2 py-0.5 text-[10px] font-semibold text-[#EDE7DB] uppercase">
+                        {e.category}
+                      </span>
+                      <span className="border border-[#4A3522]/60 bg-[#EDE7DB] px-2 py-0.5 text-[10px] font-bold text-[#2C1E12] uppercase">
+                        {desk.deskLabel} ({desk.email})
+                      </span>
+                    </div>
+                    <h2 className="font-serif-display mt-1.5 text-lg font-bold text-[#111111]">{e.subject}</h2>
+                    <p className="text-[#4A3522]">
+                      {e.fullName} ({e.email}){e.organisation ? ` · ${e.organisation}` : ""} · {formatInstitutionalDate(e.createdAt)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={replyHref}
+                      className="border border-[#2C1E12] bg-[#2C1E12] px-3 py-1.5 text-[11px] font-bold text-[#EDE7DB] uppercase hover:bg-[#111111]"
+                    >
+                      Reply via Email Dispatch →
+                    </Link>
+                    <select
+                      value={e.status}
+                      onChange={(ev) => updateStatus(e.id, ev.target.value as ContactEnquiry["status"])}
+                      className="border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-1.5 text-xs font-semibold uppercase"
+                    >
+                      <option value="new">New</option>
+                      <option value="in_review">In Review</option>
+                      <option value="responded">Responded</option>
+                      <option value="archived">Archived</option>
+                      <option value="spam">Spam</option>
+                    </select>
+                  </div>
                 </div>
-                <select
-                  value={e.status}
-                  onChange={(ev) => updateStatus(e.id, ev.target.value as ContactEnquiry["status"])}
-                  className="border border-[#4A3522] px-2.5 py-1.5 text-xs font-semibold uppercase"
-                >
-                  <option value="new">New</option>
-                  <option value="in_review">In Review</option>
-                  <option value="responded">Responded</option>
-                  <option value="archived">Archived</option>
-                  <option value="spam">Spam</option>
-                </select>
+                <p className="border-t border-[#4A3522]/30 pt-3 text-sm text-[#111111]">{e.message}</p>
               </div>
-              <p className="border-t border-[#4A3522]/30 pt-3 text-sm text-[#111111]">{e.message}</p>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

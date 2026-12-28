@@ -117,3 +117,31 @@ export function parseEmailRecipientList(rawInputs: string[]): {
 
   return { valid, invalid };
 }
+
+export interface ContactDeskRoute {
+  email: string;
+  deskLabel: string;
+}
+
+export function getContactDeskInfo(category: string): ContactDeskRoute {
+  switch (category) {
+    case "Media Enquiries":
+      return { email: "media@thetdd.org", deskLabel: "Outreach · Media Desk" };
+    case "Guest Contributions":
+      return { email: "publication@thetdd.org", deskLabel: "Editorial & Publications Desk" };
+    case "Internship Applications":
+      return { email: "operations@thetdd.org", deskLabel: "Operations Desk" };
+    case "Research Collaboration":
+      return { email: "research@thetdd.org", deskLabel: "Research & OSINT Desk" };
+    case "Academic Partnerships":
+    case "Event Invitations":
+    case "General Enquiries":
+    case "Other":
+    default:
+      return { email: "outreach@thetdd.org", deskLabel: "Outreach & Events Desk" };
+  }
+}
+
+export function getContactNotificationRecipient(category: string): string {
+  return getContactDeskInfo(category).email;
+}

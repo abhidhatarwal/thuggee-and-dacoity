@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { checkRateLimitAsync, hashIpAddress } from "@/lib/security";
+import { getContactDeskInfo, getContactNotificationRecipient } from "@/lib/email-senders";
 import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { sendInstitutionalEmail } from "@/lib/services/email";
 import { createContactEnquiry, listContactEnquiriesAdmin } from "@/lib/services/repository";
@@ -44,23 +45,26 @@ export async function POST(req: Request) {
     sendInstitutionalEmail({
       kind: "contact_confirmation",
       to: enquiry.email,
+      replyTo: getContactNotificationRecipient(enquiry.category),
       subject: `Enquiry Received (${enquiry.category}): ${enquiry.subject}`,
       previewText: "Thank you for contacting the Thuggee and Dacoity Department.",
       heading: "Enquiry Confirmation",
       bodyParagraphs: [
         `Dear ${enquiry.fullName},`,
         `We have received your enquiry under "${enquiry.category}" regarding "${enquiry.subject}".`,
-        "Our institutional desk reviews submissions in order of receipt and will respond where appropriate.",
+        `Your message has been routed to our ${getContactDeskInfo(enquiry.category).deskLabel} and will be reviewed in order of receipt.`,
       ],
     }),
     sendInstitutionalEmail({
       kind: "contact_admin_notification",
-      to: process.env.CONTACT_NOTIFICATION_EMAIL || "editorial@thetdd.online",
-      subject: `[TDD Contact] ${enquiry.category}: ${enquiry.subject}`,
+      to: getContactNotificationRecipient(enquiry.category),
+      replyTo: enquiry.email,
+      subject: `[TDD ${getContactDeskInfo(enquiry.category).deskLabel}] ${enquiry.category}: ${enquiry.subject}`,
       previewText: `New contact enquiry from ${enquiry.fullName}.`,
-      heading: "New Contact Enquiry Received",
+      heading: `New Contact Enquiry · ${getContactDeskInfo(enquiry.category).deskLabel}`,
       bodyParagraphs: [
         `Category: ${enquiry.category}`,
+        `Assigned Desk: ${getContactDeskInfo(enquiry.category).deskLabel} (${getContactNotificationRecipient(enquiry.category)})`,
         `From: ${enquiry.fullName} (${enquiry.email})${enquiry.organisation ? ` · ${enquiry.organisation}` : ""}`,
         `Subject: ${enquiry.subject}`,
         enquiry.message,

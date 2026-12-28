@@ -311,6 +311,12 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await expect(page).toHaveURL(/\/admin/);
     await page.goto("/admin/events");
     await expect(page.getByRole("heading", { name: /Events/i })).toBeVisible();
+    await page.goto("/admin/enquiries");
+    await expect(page.getByText("Academic Collaboration Inquiry")).toBeVisible();
+    await expect(page.getByText(/Outreach & Events Desk \(outreach@thetdd\.org\)/)).toBeVisible();
+    await page.getByRole("link", { name: /Reply via Email Dispatch/i }).first().click();
+    await expect(page).toHaveURL(/\/admin\/email/);
+    await expect(page.getByLabel(/Subject/i)).toHaveValue("Re: Academic Collaboration Inquiry");
     await page.goto("/admin/articles");
     await expect(page).toHaveURL(/\/admin$/);
     await page.goto("/admin/settings");

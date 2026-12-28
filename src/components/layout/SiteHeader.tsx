@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, Search, X } from "lucide-react";
-import { getRolePortalLabel } from "@/lib/rbac";
+import { getRolePortalLabel, isStaffRole } from "@/lib/rbac";
 import type { NavigationItem, ResearchArea, UserProfile } from "@/lib/types";
 import { TddLogo } from "../ui/TddLogo";
 
@@ -33,8 +33,6 @@ export function SiteHeader({ navItems, currentUser }: SiteHeaderProps) {
     router.push(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
   };
 
-  const isStaff = currentUser && currentUser.roleSlug !== "subscriber";
-
   return (
     <header className="sticky top-0 z-40 border-b border-[#2C1E12] bg-[#EDE7DB]">
       {/* Compact library nameplate & actions */}
@@ -44,7 +42,7 @@ export function SiteHeader({ navItems, currentUser }: SiteHeaderProps) {
         </Link>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {isStaff ? (
+          {currentUser && isStaffRole(currentUser.roleSlug) ? (
             <Link
               href="/admin"
               className="inline-flex h-8 items-center justify-center whitespace-nowrap border border-[#4A3522] bg-[#E4DDD0] px-2.5 text-[11px] font-bold leading-none text-[#111111] hover:bg-[#2C1E12] hover:text-[#EDE7DB]"

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { findAuthorizedSender, getAllowedDepartmentSenders, parseEmailRecipientList } from "@/lib/email-senders";
+import {
+  findAuthorizedSender,
+  getAllowedDepartmentSenders,
+  getContactNotificationRecipient,
+  parseEmailRecipientList,
+} from "@/lib/email-senders";
 import { getRolePortalVisibility, normalizePortalVisibility } from "@/lib/portal-visibility";
 import {
   buildCitations,
@@ -191,5 +196,12 @@ describe("Security, RBAC & Editorial Workflow", () => {
     ]);
     expect(parsed.valid).toEqual(["ceo@thetdd.org", "external@example.edu", "partner@org.in"]);
     expect(parsed.invalid).toEqual(["not-an-email"]);
+
+    // Smart contact category desk routing
+    expect(getContactNotificationRecipient("Media Enquiries")).toBe("media@thetdd.org");
+    expect(getContactNotificationRecipient("Guest Contributions")).toBe("publication@thetdd.org");
+    expect(getContactNotificationRecipient("Internship Applications")).toBe("operations@thetdd.org");
+    expect(getContactNotificationRecipient("Research Collaboration")).toBe("research@thetdd.org");
+    expect(getContactNotificationRecipient("General Enquiries")).toBe("outreach@thetdd.org");
   });
 });

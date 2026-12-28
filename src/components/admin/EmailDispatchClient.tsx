@@ -21,19 +21,29 @@ export function EmailDispatchClient({
   subscriberEmails,
   initialDispatches,
   domainStatus,
+  initialFrom,
+  initialTo,
+  initialSubject,
 }: {
   allowedSenders: DepartmentSenderSpec[];
   internalUsers: RecipientOption[];
   subscriberEmails: Array<{ id: string; email: string; fullName?: string | null }>;
   initialDispatches: EmailDispatchRecord[];
   domainStatus: ResendDomainStatus;
+  initialFrom?: string;
+  initialTo?: string;
+  initialSubject?: string;
 }) {
   const router = useRouter();
-  const [fromEmail, setFromEmail] = useState(allowedSenders[0]?.email ?? "");
+  const [fromEmail, setFromEmail] = useState(
+    initialFrom && allowedSenders.some((s) => s.email === initialFrom)
+      ? initialFrom
+      : (allowedSenders[0]?.email ?? "")
+  );
   const [replyTo, setReplyTo] = useState("");
   const [selectedEmails, setSelectedEmails] = useState<string[]>([]);
-  const [externalInput, setExternalInput] = useState("");
-  const [subject, setSubject] = useState("");
+  const [externalInput, setExternalInput] = useState(initialTo ?? "");
+  const [subject, setSubject] = useState(initialSubject ?? "");
   const [heading, setHeading] = useState("");
   const [bodyText, setBodyText] = useState("");
   const [ctaLabel, setCtaLabel] = useState("");
