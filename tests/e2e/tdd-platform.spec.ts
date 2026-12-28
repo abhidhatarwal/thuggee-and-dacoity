@@ -350,9 +350,12 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     });
     expect(spoofSenderRes.status()).toBe(403);
 
-    await page.getByLabel(/External or Additional Email Addresses/i).fill("guest-fellow@example.org");
+    await page.getByRole("button", { name: "Research Collaboration" }).click();
+    await expect(page.getByLabel(/Subject/i)).toHaveValue("Invitation: Research Collaboration — TDD");
+
+    await page.getByLabel(/To \(Internal or External Emails\)/i).fill("guest-fellow@example.org");
     await page.getByLabel(/Subject/i).fill("Research Desk Briefing Note");
-    await page.getByLabel(/Message Body/i).fill("Please find our upcoming briefing call details attached.");
+    await page.getByLabel(/Message/i).fill("Please find our upcoming briefing call details attached.");
     await page.getByRole("button", { name: "Send Official Email" }).click();
     await expect(page.getByRole("status")).toContainText(/Dispatch logged|Email dispatched/i);
     await expect(page.getByText("Research Desk Briefing Note")).toBeVisible();
