@@ -6,7 +6,7 @@ import { ArrowLeft, Download } from "lucide-react";
 import { getPublicationBySlug } from "@/lib/services/repository";
 import { formatInstitutionalDate } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

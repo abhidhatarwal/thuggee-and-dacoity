@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { checkRateLimitAsync, hashIpAddress } from "@/lib/security";
-import { authenticateWithPassword, SESSION_COOKIE_NAME } from "@/lib/services/auth";
+import { authenticateWithPassword, SESSION_COOKIE_NAME, UI_AUTH_COOKIE_NAME } from "@/lib/services/auth";
 import { loginSchema } from "@/lib/validation";
 
 export async function POST(req: Request) {
@@ -41,6 +41,13 @@ export async function POST(req: Request) {
     req.url.startsWith("https://") ||
     req.headers.get("x-forwarded-proto") === "https";
   const res = NextResponse.json({ user: auth.user });
+  res.cookies.set(UI_AUTH_COOKIE_NAME, "1", {
+    httpOnly: false,
+    sameSite: "lax",
+    secure: isHttps,
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+  });
   if (auth.token) {
     res.cookies.set(SESSION_COOKIE_NAME, auth.token, {
       httpOnly: true,

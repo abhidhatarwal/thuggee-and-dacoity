@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Repository of TDD Research Papers, Policy Briefs, White Papers, Working Papers, and Special Reports.",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function PublicationsPage() {
   const [publications, categories, areas] = await Promise.all([

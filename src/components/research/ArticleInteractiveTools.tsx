@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Bookmark, Check, Copy, Printer, Share2 } from "lucide-react";
 
 interface ArticleInteractiveToolsProps {
@@ -8,8 +8,9 @@ interface ArticleInteractiveToolsProps {
   articleTitle: string;
   authorName: string;
   year: number;
-  initiallySaved: boolean;
-  isSignedIn: boolean;
+  initiallySaved?: boolean;
+  isSignedIn?: boolean;
+  topicSlug?: string;
 }
 
 export function ArticleInteractiveTools({
@@ -17,14 +18,35 @@ export function ArticleInteractiveTools({
   articleTitle,
   authorName,
   year,
-  initiallySaved,
-  isSignedIn,
+  initiallySaved = false,
+  isSignedIn = false,
+  topicSlug,
 }: ArticleInteractiveToolsProps) {
   const [saved, setSaved] = useState(initiallySaved);
+  const [signedIn, setSignedIn] = useState(isSignedIn);
   const [bookmarkMsg, setBookmarkMsg] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [citationFormat, setCitationFormat] = useState<"APA" | "Chicago" | "MLA">("APA");
   const [copiedCitation, setCopiedCitation] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/analytics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: window.location.pathname, topicSlug }),
+    }).catch(() => undefined);
+
+    const hasHint = /(?:^|;\s*)tdd_ui_auth=1(?:;|$)/.test(document.cookie);
+    if (!hasHint) return;
+    fetch(`/api/articles/${articleId}/bookmark`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { signedIn?: boolean; saved?: boolean } | null) => {
+        if (!data) return;
+        setSignedIn(Boolean(data.signedIn));
+        setSaved(Boolean(data.saved));
+      })
+      .catch(() => undefined);
+  }, [articleId, topicSlug]);
 
   const cleanAuthor = authorName.replace(/\s*\[Demonstration Profile\]/gi, "").trim();
   const citationMap = {
@@ -35,7 +57,7 @@ export function ArticleInteractiveTools({
 
   const handleBookmark = async () => {
     setBookmarkMsg(null);
-    if (!isSignedIn) {
+    if (!signedIn) {
       setBookmarkMsg("Sign in to bookmark articles to your reading list.");
       return;
     }

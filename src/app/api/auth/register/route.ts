@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { checkRateLimitAsync, hashIpAddress } from "@/lib/security";
-import { registerSubscriberAccount, SESSION_COOKIE_NAME } from "@/lib/services/auth";
+import { registerSubscriberAccount, SESSION_COOKIE_NAME, UI_AUTH_COOKIE_NAME } from "@/lib/services/auth";
 import { sendInstitutionalEmail } from "@/lib/services/email";
 import { registerSchema } from "@/lib/validation";
 
@@ -47,6 +47,13 @@ export async function POST(req: Request) {
     req.url.startsWith("https://") ||
     req.headers.get("x-forwarded-proto") === "https";
   const res = NextResponse.json({ user: created.user }, { status: 201 });
+  res.cookies.set(UI_AUTH_COOKIE_NAME, "1", {
+    httpOnly: false,
+    sameSite: "lax",
+    secure: isHttps,
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+  });
   if (created.token) {
     res.cookies.set(SESSION_COOKIE_NAME, created.token, {
       httpOnly: true,

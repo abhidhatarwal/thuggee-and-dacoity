@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildAnalyticsSummary, createInitialSeedData } from "../data/seed-data";
 import { buildCitations, canActorAssignRole, canActorEditProfile, canResetCredentialsAndOnboard, canTransitionArticleStatus, estimateReadingTimeMinutes, hasMinimumRole, isAuthorRole, isExecutiveRole } from "../security";
 import { mapSupabaseProfileRow } from "./auth";
+import { cachedCmsQuery, CMS_CACHE_TAG, invalidateCmsCache, PROFILE_CACHE_TAG } from "./cache-utils";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "../supabase/server";
 import type {
   AnalyticsSummary,
@@ -37,6 +38,16 @@ import type {
   WebsitePage,
 } from "../types";
 import type { SearchResultItem } from "./repository";
+
+function getStaticDbClient(): SupabaseClient {
+  const admin = createSupabaseAdminClient();
+  if (admin) return admin;
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } }
+  );
+}
 
 async function getDbClient(): Promise<SupabaseClient> {
   const admin = createSupabaseAdminClient();
@@ -274,36 +285,38 @@ async function loadArticleLookups(db: SupabaseClient) {
 // Site Settings, Navigation & Pages
 // ----------------------------------------------------------------------------
 export async function sbGetSiteSettings(): Promise<SiteSettings> {
-  const db = await getDbClient();
-  const { data } = await db.from("site_settings").select("*").eq("setting_key", "global").single();
-  if (!data) return createInitialSeedData().siteSettings;
-  return {
-    siteTitle: data.site_title,
-    siteAbbreviation: data.site_abbreviation,
-    tagline: data.tagline,
-    heroStatement: data.hero_statement,
-    institutionalSummary: data.institutional_summary,
-    footerDescription: data.footer_description,
-    contactEmail: data.contact_email,
-    pressEmail: data.press_email,
-    locationLabel: data.location_label,
-    logoLightUrl: data.logo_light_url,
-    logoDarkUrl: data.logo_dark_url,
-    faviconUrl: data.favicon_url,
-    socialLinkedin: data.social_linkedin,
-    socialX: data.social_x,
-    socialInstagram: data.social_instagram,
-    socialYoutube: data.social_youtube,
-    seoDefaultTitle: data.seo_default_title,
-    seoDefaultDescription: data.seo_default_description,
-    seoDefaultOgImage: data.seo_default_og_image,
-    featuredArticleIds: data.featured_article_ids ?? [],
-    maintenanceMode: Boolean(data.maintenance_mode),
-    maintenanceMessage: data.maintenance_message ?? "",
-    newsletterDoubleOptIn: Boolean(data.newsletter_double_opt_in),
-    demoContentRemoved: Boolean(data.demo_content_removed),
-    portalVisibility: (data.portal_visibility as SiteSettings["portalVisibility"]) ?? undefined,
-  };
+  return cachedCmsQuery(["sb-site-settings"], async () => {
+    const db = getStaticDbClient();
+    const { data } = await db.from("site_settings").select("*").eq("setting_key", "global").single();
+    if (!data) return createInitialSeedData().siteSettings;
+    return {
+      siteTitle: data.site_title,
+      siteAbbreviation: data.site_abbreviation,
+      tagline: data.tagline,
+      heroStatement: data.hero_statement,
+      institutionalSummary: data.institutional_summary,
+      footerDescription: data.footer_description,
+      contactEmail: data.contact_email,
+      pressEmail: data.press_email,
+      locationLabel: data.location_label,
+      logoLightUrl: data.logo_light_url,
+      logoDarkUrl: data.logo_dark_url,
+      faviconUrl: data.favicon_url,
+      socialLinkedin: data.social_linkedin,
+      socialX: data.social_x,
+      socialInstagram: data.social_instagram,
+      socialYoutube: data.social_youtube,
+      seoDefaultTitle: data.seo_default_title,
+      seoDefaultDescription: data.seo_default_description,
+      seoDefaultOgImage: data.seo_default_og_image,
+      featuredArticleIds: data.featured_article_ids ?? [],
+      maintenanceMode: Boolean(data.maintenance_mode),
+      maintenanceMessage: data.maintenance_message ?? "",
+      newsletterDoubleOptIn: Boolean(data.newsletter_double_opt_in),
+      demoContentRemoved: Boolean(data.demo_content_removed),
+      portalVisibility: (data.portal_visibility as SiteSettings["portalVisibility"]) ?? undefined,
+    };
+  });
 }
 
 export async function sbUpdateSiteSettings(actor: UserProfile, updates: Partial<SiteSettings>): Promise<SiteSettings> {
@@ -332,23 +345,26 @@ export async function sbUpdateSiteSettings(actor: UserProfile, updates: Partial<
     })
     .eq("setting_key", "global");
   await logAudit(db, actor, "settings.updated", "site_settings", "global", { fields: Object.keys(updates) });
+  invalidateCmsCache();
   return sbGetSiteSettings();
 }
 
 export async function sbGetNavigationItems(location?: NavigationItem["location"]): Promise<NavigationItem[]> {
-  const db = await getDbClient();
-  let query = db.from("navigation_items").select("*").eq("is_visible", true).order("display_order", { ascending: true });
-  if (location) query = query.eq("location", location);
-  const { data } = await query;
-  return (data ?? []).map((n) => ({
-    id: n.id,
-    label: n.label,
-    href: n.href,
-    location: n.location,
-    displayOrder: n.display_order,
-    isVisible: n.is_visible,
-    openInNewTab: n.open_in_new_tab,
-  }));
+  return cachedCmsQuery(["sb-nav-items", location ?? "all"], async () => {
+    const db = getStaticDbClient();
+    let query = db.from("navigation_items").select("*").eq("is_visible", true).order("display_order", { ascending: true });
+    if (location) query = query.eq("location", location);
+    const { data } = await query;
+    return (data ?? []).map((n) => ({
+      id: n.id,
+      label: n.label,
+      href: n.href,
+      location: n.location,
+      displayOrder: n.display_order,
+      isVisible: n.is_visible,
+      openInNewTab: n.open_in_new_tab,
+    }));
+  });
 }
 
 export async function sbGetAllNavigationItemsAdmin(): Promise<NavigationItem[]> {
@@ -386,6 +402,7 @@ export async function sbUpsertNavigationItem(
     .single();
   if (error || !data) throw new Error(error?.message || "Failed to save navigation item.");
   await logAudit(db, actor, "navigation.upsert", "navigation_items", id, { label: item.label, href: item.href });
+  invalidateCmsCache();
   return {
     id: data.id,
     label: data.label,
@@ -401,27 +418,32 @@ export async function sbDeleteNavigationItem(actor: UserProfile, id: string): Pr
   const db = await getDbClient();
   await db.from("navigation_items").delete().eq("id", id);
   await logAudit(db, actor, "navigation.delete", "navigation_items", id);
+  invalidateCmsCache();
 }
 
 export async function sbGetWebsitePageBySlug(slug: string, includeUnpublished = false): Promise<WebsitePage | null> {
-  const db = await getDbClient();
-  let q = db.from("website_pages").select("*").eq("slug", slug);
-  if (!includeUnpublished) q = q.eq("is_published", true);
-  const { data } = await q.single();
-  if (!data) return null;
-  return {
-    id: data.id,
-    slug: data.slug,
-    title: data.title,
-    subtitle: data.subtitle,
-    contentMarkdown: data.content_markdown,
-    pageType: data.page_type,
-    isPublished: data.is_published,
-    seoTitle: data.seo_title,
-    seoDescription: data.seo_description,
-    canonicalUrl: data.canonical_url,
-    updatedAt: data.updated_at,
+  const fetchPage = async (): Promise<WebsitePage | null> => {
+    const db = includeUnpublished ? await getDbClient() : getStaticDbClient();
+    let q = db.from("website_pages").select("*").eq("slug", slug);
+    if (!includeUnpublished) q = q.eq("is_published", true);
+    const { data } = await q.single();
+    if (!data) return null;
+    return {
+      id: data.id,
+      slug: data.slug,
+      title: data.title,
+      subtitle: data.subtitle,
+      contentMarkdown: data.content_markdown,
+      pageType: data.page_type,
+      isPublished: data.is_published,
+      seoTitle: data.seo_title,
+      seoDescription: data.seo_description,
+      canonicalUrl: data.canonical_url,
+      updatedAt: data.updated_at,
+    };
   };
+  if (includeUnpublished) return fetchPage();
+  return cachedCmsQuery(["sb-page-slug", slug], fetchPage);
 }
 
 export async function sbListWebsitePagesAdmin(): Promise<WebsitePage[]> {
@@ -469,6 +491,7 @@ export async function sbUpsertWebsitePage(
     .single();
   if (error || !data) throw new Error(error?.message || "Failed to save website page.");
   await logAudit(db, actor, "website_page.upsert", "website_pages", data.id, { slug: data.slug });
+  invalidateCmsCache();
   return {
     id: data.id,
     slug: data.slug,
@@ -488,27 +511,29 @@ export async function sbUpsertWebsitePage(
 // Taxonomy
 // ----------------------------------------------------------------------------
 export async function sbListResearchAreas(): Promise<ResearchArea[]> {
-  const db = await getDbClient();
-  const { data } = await db
-    .from("research_areas")
-    .select("*")
-    .eq("is_active", true)
-    .is("deleted_at", null)
-    .order("display_order", { ascending: true });
-  return (data ?? []).map((r) => ({
-    id: r.id,
-    slug: r.slug,
-    name: r.name,
-    shortDescription: r.short_description,
-    overview: r.overview,
-    keyQuestions: Array.isArray(r.key_questions) ? r.key_questions : [],
-    iconName: r.icon_name ?? "Compass",
-    displayOrder: r.display_order,
-    isFeatured: r.is_featured,
-    isActive: r.is_active,
-    seoTitle: r.seo_title ?? undefined,
-    seoDescription: r.seo_description ?? undefined,
-  }));
+  return cachedCmsQuery(["sb-research-areas"], async () => {
+    const db = getStaticDbClient();
+    const { data } = await db
+      .from("research_areas")
+      .select("*")
+      .eq("is_active", true)
+      .is("deleted_at", null)
+      .order("display_order", { ascending: true });
+    return (data ?? []).map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      name: r.name,
+      shortDescription: r.short_description,
+      overview: r.overview,
+      keyQuestions: Array.isArray(r.key_questions) ? r.key_questions : [],
+      iconName: r.icon_name ?? "Compass",
+      displayOrder: r.display_order,
+      isFeatured: r.is_featured,
+      isActive: r.is_active,
+      seoTitle: r.seo_title ?? undefined,
+      seoDescription: r.seo_description ?? undefined,
+    }));
+  });
 }
 
 export async function sbGetResearchAreaBySlug(slug: string): Promise<ResearchArea | null> {
@@ -517,21 +542,23 @@ export async function sbGetResearchAreaBySlug(slug: string): Promise<ResearchAre
 }
 
 export async function sbListArticleCategories(): Promise<ArticleCategory[]> {
-  const db = await getDbClient();
-  const { data } = await db
-    .from("article_categories")
-    .select("*")
-    .eq("is_active", true)
-    .order("display_order", { ascending: true });
-  return (data ?? []).map((c) => ({
-    id: c.id,
-    slug: c.slug,
-    name: c.name,
-    description: c.description ?? undefined,
-    researchAreaId: c.research_area_id ?? null,
-    displayOrder: c.display_order,
-    isActive: c.is_active,
-  }));
+  return cachedCmsQuery(["sb-article-categories"], async () => {
+    const db = getStaticDbClient();
+    const { data } = await db
+      .from("article_categories")
+      .select("*")
+      .eq("is_active", true)
+      .order("display_order", { ascending: true });
+    return (data ?? []).map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      description: c.description ?? undefined,
+      researchAreaId: c.research_area_id ?? null,
+      displayOrder: c.display_order,
+      isActive: c.is_active,
+    }));
+  });
 }
 
 export async function sbCreateArticleCategory(
@@ -553,6 +580,7 @@ export async function sbCreateArticleCategory(
     .single();
   if (error || !data) throw new Error(error?.message || "Failed to create category.");
   await logAudit(db, actor, "category.created", "article_categories", data.id, { slug: data.slug });
+  invalidateCmsCache();
   return {
     id: data.id,
     name: data.name,
@@ -565,9 +593,11 @@ export async function sbCreateArticleCategory(
 }
 
 export async function sbListArticleTags(): Promise<ArticleTag[]> {
-  const db = await getDbClient();
-  const { data } = await db.from("article_tags").select("*").order("name", { ascending: true });
-  return (data ?? []).map((t) => ({ id: t.id, slug: t.slug, name: t.name, description: t.description ?? undefined }));
+  return cachedCmsQuery(["sb-article-tags"], async () => {
+    const db = getStaticDbClient();
+    const { data } = await db.from("article_tags").select("*").order("name", { ascending: true });
+    return (data ?? []).map((t) => ({ id: t.id, slug: t.slug, name: t.name, description: t.description ?? undefined }));
+  });
 }
 
 export async function sbCreateArticleTag(actor: UserProfile, input: { name: string; slug: string }): Promise<ArticleTag> {
@@ -575,6 +605,7 @@ export async function sbCreateArticleTag(actor: UserProfile, input: { name: stri
   const { data, error } = await db.from("article_tags").insert({ name: input.name, slug: input.slug }).select("*").single();
   if (error || !data) throw new Error(error?.message || "Failed to create tag.");
   await logAudit(db, actor, "tag.created", "article_tags", data.id, { slug: data.slug });
+  invalidateCmsCache();
   return { id: data.id, slug: data.slug, name: data.name, description: data.description ?? undefined };
 }
 
@@ -590,51 +621,65 @@ export async function sbListPublishedArticles(options?: {
   limit?: number;
   offset?: number;
 }): Promise<{ items: Article[]; total: number }> {
-  const db = await getDbClient();
-  const { contributors, categories, areas } = await loadArticleLookups(db);
+  const key = JSON.stringify({
+    categorySlug: options?.categorySlug ?? "",
+    researchAreaSlug: options?.researchAreaSlug ?? "",
+    contributorSlug: options?.contributorSlug ?? "",
+    featuredOnly: Boolean(options?.featuredOnly),
+    perspectivesOnly: Boolean(options?.perspectivesOnly),
+    limit: options?.limit ?? null,
+    offset: options?.offset ?? 0,
+  });
 
-  let q = db
-    .from("articles")
-    .select("*")
-    .eq("status", "published")
-    .is("deleted_at", null)
-    .order("published_at", { ascending: false, nullsFirst: false });
+  return cachedCmsQuery(["sb-published-articles", key], async () => {
+    const db = getStaticDbClient();
+    const { contributors, categories, areas } = await loadArticleLookups(db);
 
-  if (options?.featuredOnly) q = q.eq("is_featured", true);
-  if (options?.perspectivesOnly) q = q.eq("is_tdd_perspective", true);
+    let q = db
+      .from("articles")
+      .select("*")
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .order("published_at", { ascending: false, nullsFirst: false });
 
-  if (options?.categorySlug && options.categorySlug !== "all") {
-    const cat = Array.from(categories.values()).find((c) => c.slug === options.categorySlug);
-    if (!cat) return { items: [], total: 0 };
-    q = q.eq("category_id", cat.id);
-  }
-  if (options?.researchAreaSlug) {
-    const area = Array.from(areas.values()).find((a) => a.slug === options.researchAreaSlug);
-    if (!area) return { items: [], total: 0 };
-    q = q.eq("research_area_id", area.id);
-  }
-  if (options?.contributorSlug) {
-    const contrib = Array.from(contributors.values()).find((c) => c.slug === options.contributorSlug);
-    if (!contrib) return { items: [], total: 0 };
-    q = q.eq("contributor_id", contrib.id);
-  }
+    if (options?.featuredOnly) q = q.eq("is_featured", true);
+    if (options?.perspectivesOnly) q = q.eq("is_tdd_perspective", true);
 
-  const { data } = await q;
-  const mapped = (data ?? []).map((row) => mapArticleRow(row, contributors, categories, areas));
-  const total = mapped.length;
-  const offset = options?.offset ?? 0;
-  const limit = options?.limit ?? total;
-  return { items: mapped.slice(offset, offset + limit), total };
+    if (options?.categorySlug && options.categorySlug !== "all") {
+      const cat = Array.from(categories.values()).find((c) => c.slug === options.categorySlug);
+      if (!cat) return { items: [], total: 0 };
+      q = q.eq("category_id", cat.id);
+    }
+    if (options?.researchAreaSlug) {
+      const area = Array.from(areas.values()).find((a) => a.slug === options.researchAreaSlug);
+      if (!area) return { items: [], total: 0 };
+      q = q.eq("research_area_id", area.id);
+    }
+    if (options?.contributorSlug) {
+      const contrib = Array.from(contributors.values()).find((c) => c.slug === options.contributorSlug);
+      if (!contrib) return { items: [], total: 0 };
+      q = q.eq("contributor_id", contrib.id);
+    }
+
+    const { data } = await q;
+    const mapped = (data ?? []).map((row) => mapArticleRow(row, contributors, categories, areas));
+    const total = mapped.length;
+    const offset = options?.offset ?? 0;
+    const limit = options?.limit ?? total;
+    return { items: mapped.slice(offset, offset + limit), total };
+  });
 }
 
 export async function sbGetPublishedArticleBySlug(slug: string): Promise<Article | null> {
-  const db = await getDbClient();
-  const [{ data }, lookups] = await Promise.all([
-    db.from("articles").select("*").eq("slug", slug).eq("status", "published").is("deleted_at", null).single(),
-    loadArticleLookups(db),
-  ]);
-  if (!data) return null;
-  return mapArticleRow(data, lookups.contributors, lookups.categories, lookups.areas);
+  return cachedCmsQuery(["sb-article-slug", slug], async () => {
+    const db = getStaticDbClient();
+    const [{ data }, lookups] = await Promise.all([
+      db.from("articles").select("*").eq("slug", slug).eq("status", "published").is("deleted_at", null).single(),
+      loadArticleLookups(db),
+    ]);
+    if (!data) return null;
+    return mapArticleRow(data, lookups.contributors, lookups.categories, lookups.areas);
+  });
 }
 
 export async function sbIncrementArticleView(articleId: string, topicSlug?: string): Promise<void> {
@@ -787,6 +832,7 @@ export async function sbUpsertArticle(
     slug: saved.slug,
     status: saved.status,
   });
+  invalidateCmsCache();
 
   const lookups = await loadArticleLookups(db);
   return { success: true, article: mapArticleRow(saved, lookups.contributors, lookups.categories, lookups.areas) };
@@ -848,6 +894,7 @@ export async function sbTransitionArticleWorkflow(
   });
 
   await logAudit(db, actor, "article.workflow_transition", "articles", articleId, { fromStatus, toStatus, notes });
+  invalidateCmsCache();
 
   const lookups = await loadArticleLookups(db);
   return { success: true, article: mapArticleRow(updated, lookups.contributors, lookups.categories, lookups.areas) };
@@ -927,15 +974,17 @@ export async function sbToggleSavedArticle(profileId: string, articleId: string)
 // Publications Library
 // ----------------------------------------------------------------------------
 export async function sbListPublicationCategories(): Promise<PublicationCategory[]> {
-  const db = await getDbClient();
-  const { data } = await db.from("publication_categories").select("*").order("display_order", { ascending: true });
-  return (data ?? []).map((c) => ({
-    id: c.id,
-    slug: c.slug,
-    name: c.name,
-    description: c.description ?? undefined,
-    displayOrder: c.display_order,
-  }));
+  return cachedCmsQuery(["sb-pub-categories"], async () => {
+    const db = getStaticDbClient();
+    const { data } = await db.from("publication_categories").select("*").order("display_order", { ascending: true });
+    return (data ?? []).map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      description: c.description ?? undefined,
+      displayOrder: c.display_order,
+    }));
+  });
 }
 
 async function loadPubLookups(db: SupabaseClient) {
@@ -955,40 +1004,52 @@ export async function sbListPublicPublications(filters?: {
   author?: string;
   subjectSlug?: string;
 }): Promise<Publication[]> {
-  const db = await getDbClient();
-  const [pubRes, lookups] = await Promise.all([
-    db
-      .from("publications")
-      .select("*")
-      .eq("status", "published")
-      .eq("is_public", true)
-      .is("deleted_at", null)
-      .order("published_at", { ascending: false }),
-    loadPubLookups(db),
-  ]);
+  const key = JSON.stringify({
+    categorySlug: filters?.categorySlug ?? "",
+    year: filters?.year ?? null,
+    author: filters?.author ?? "",
+    subjectSlug: filters?.subjectSlug ?? "",
+  });
+  return cachedCmsQuery(["sb-public-pubs", key], async () => {
+    const db = getStaticDbClient();
+    const [pubRes, lookups] = await Promise.all([
+      db
+        .from("publications")
+        .select("*")
+        .eq("status", "published")
+        .eq("is_public", true)
+        .is("deleted_at", null)
+        .order("published_at", { ascending: false }),
+      loadPubLookups(db),
+    ]);
 
-  let items = (pubRes.data ?? []).map((row) => mapPublicationRow(row, lookups.categories, lookups.areas));
-  if (filters?.categorySlug && filters.categorySlug !== "all") {
-    items = items.filter((p) => p.categorySlug === filters.categorySlug);
-  }
-  if (filters?.year) items = items.filter((p) => p.publicationYear === filters.year);
-  if (filters?.author) {
-    const q = filters.author.toLowerCase();
-    items = items.filter((p) => p.authorName.toLowerCase().includes(q));
-  }
-  if (filters?.subjectSlug) {
-    const area = Array.from(lookups.areas.values()).find((a) => a.slug === filters.subjectSlug);
-    items = area ? items.filter((p) => p.researchAreaId === area.id) : [];
-  }
-  return items;
+    let items = (pubRes.data ?? []).map((row) => mapPublicationRow(row, lookups.categories, lookups.areas));
+    if (filters?.categorySlug && filters.categorySlug !== "all") {
+      items = items.filter((p) => p.categorySlug === filters.categorySlug);
+    }
+    if (filters?.year) items = items.filter((p) => p.publicationYear === filters.year);
+    if (filters?.author) {
+      const q = filters.author.toLowerCase();
+      items = items.filter((p) => p.authorName.toLowerCase().includes(q));
+    }
+    if (filters?.subjectSlug) {
+      const area = Array.from(lookups.areas.values()).find((a) => a.slug === filters.subjectSlug);
+      items = area ? items.filter((p) => p.researchAreaId === area.id) : [];
+    }
+    return items;
+  });
 }
 
 export async function sbGetPublicationBySlug(slug: string, includeRestricted = false): Promise<Publication | null> {
-  const db = await getDbClient();
-  let q = db.from("publications").select("*").eq("slug", slug).is("deleted_at", null);
-  if (!includeRestricted) q = q.eq("status", "published").eq("is_public", true);
-  const [{ data }, lookups] = await Promise.all([q.single(), loadPubLookups(db)]);
-  return data ? mapPublicationRow(data, lookups.categories, lookups.areas) : null;
+  const fetchPub = async (): Promise<Publication | null> => {
+    const db = includeRestricted ? await getDbClient() : getStaticDbClient();
+    let q = db.from("publications").select("*").eq("slug", slug).is("deleted_at", null);
+    if (!includeRestricted) q = q.eq("status", "published").eq("is_public", true);
+    const [{ data }, lookups] = await Promise.all([q.single(), loadPubLookups(db)]);
+    return data ? mapPublicationRow(data, lookups.categories, lookups.areas) : null;
+  };
+  if (includeRestricted) return fetchPub();
+  return cachedCmsQuery(["sb-pub-slug", slug], fetchPub);
 }
 
 export async function sbGetPublicationById(id: string): Promise<Publication | null> {
@@ -1062,6 +1123,7 @@ export async function sbUpsertPublication(
     slug: data.slug,
     isPublic: data.is_public,
   });
+  invalidateCmsCache();
   const lookups = await loadPubLookups(db);
   return mapPublicationRow(data, lookups.categories, lookups.areas);
 }
@@ -1075,23 +1137,29 @@ export async function sbRecordPublicationDownload(publicationId: string): Promis
 // Contributors
 // ----------------------------------------------------------------------------
 export async function sbListContributors(includeInactive = false): Promise<Contributor[]> {
-  const db = await getDbClient();
-  let q = db.from("contributors").select("*").is("deleted_at", null).order("display_order", { ascending: true });
-  if (!includeInactive) q = q.eq("is_active", true);
-  const { data } = await q;
-  return (data ?? []).map(mapContributorRow);
+  const fetchContribs = async (): Promise<Contributor[]> => {
+    const db = includeInactive ? await getDbClient() : getStaticDbClient();
+    let q = db.from("contributors").select("*").is("deleted_at", null).order("display_order", { ascending: true });
+    if (!includeInactive) q = q.eq("is_active", true);
+    const { data } = await q;
+    return (data ?? []).map(mapContributorRow);
+  };
+  if (includeInactive) return fetchContribs();
+  return cachedCmsQuery(["sb-contributors"], fetchContribs);
 }
 
 export async function sbGetContributorBySlug(slug: string): Promise<Contributor | null> {
-  const db = await getDbClient();
-  const { data } = await db
-    .from("contributors")
-    .select("*")
-    .eq("slug", slug)
-    .eq("is_active", true)
-    .is("deleted_at", null)
-    .single();
-  return data ? mapContributorRow(data) : null;
+  return cachedCmsQuery(["sb-contributor-slug", slug], async () => {
+    const db = getStaticDbClient();
+    const { data } = await db
+      .from("contributors")
+      .select("*")
+      .eq("slug", slug)
+      .eq("is_active", true)
+      .is("deleted_at", null)
+      .single();
+    return data ? mapContributorRow(data) : null;
+  });
 }
 
 export async function sbUpsertContributor(
@@ -1128,6 +1196,7 @@ export async function sbUpsertContributor(
     slug: data.slug,
     isActive: data.is_active,
   });
+  invalidateCmsCache();
   return mapContributorRow(data);
 }
 
@@ -1135,17 +1204,19 @@ export async function sbUpsertContributor(
 // Regions, Country Profiles, Intelligence Desk, Datasets, Timelines
 // ----------------------------------------------------------------------------
 export async function sbListRegions(): Promise<Region[]> {
-  const db = await getDbClient();
-  const { data } = await db.from("regions").select("*").order("display_order", { ascending: true });
-  return (data ?? []).map((r) => ({
-    id: r.id,
-    slug: r.slug,
-    name: r.name,
-    summary: r.summary,
-    strategicSignificance: r.strategic_significance ?? undefined,
-    keyDynamics: Array.isArray(r.key_dynamics) ? r.key_dynamics : [],
-    displayOrder: r.display_order,
-  }));
+  return cachedCmsQuery(["sb-regions"], async () => {
+    const db = getStaticDbClient();
+    const { data } = await db.from("regions").select("*").order("display_order", { ascending: true });
+    return (data ?? []).map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      name: r.name,
+      summary: r.summary,
+      strategicSignificance: r.strategic_significance ?? undefined,
+      keyDynamics: Array.isArray(r.key_dynamics) ? r.key_dynamics : [],
+      displayOrder: r.display_order,
+    }));
+  });
 }
 
 export async function sbGetRegionBySlug(slug: string): Promise<Region | null> {
@@ -1154,23 +1225,29 @@ export async function sbGetRegionBySlug(slug: string): Promise<Region | null> {
 }
 
 export async function sbListCountryProfiles(includeDrafts = false): Promise<CountryProfile[]> {
-  const db = await getDbClient();
-  let q = db.from("country_profiles").select("*").is("deleted_at", null).order("name", { ascending: true });
-  if (!includeDrafts) q = q.eq("status", "published");
-  const [{ data }, { data: regionsData }] = await Promise.all([q, db.from("regions").select("id, name")]);
-  const regions = new Map((regionsData ?? []).map((r) => [r.id, r]));
-  return (data ?? []).map((c) => mapCountryRow(c, regions));
+  const fetchCountries = async (): Promise<CountryProfile[]> => {
+    const db = includeDrafts ? await getDbClient() : getStaticDbClient();
+    let q = db.from("country_profiles").select("*").is("deleted_at", null).order("name", { ascending: true });
+    if (!includeDrafts) q = q.eq("status", "published");
+    const [{ data }, { data: regionsData }] = await Promise.all([q, db.from("regions").select("id, name")]);
+    const regions = new Map((regionsData ?? []).map((r) => [r.id, r]));
+    return (data ?? []).map((c) => mapCountryRow(c, regions));
+  };
+  if (includeDrafts) return fetchCountries();
+  return cachedCmsQuery(["sb-countries"], fetchCountries);
 }
 
 export async function sbGetCountryProfileBySlug(slug: string): Promise<CountryProfile | null> {
-  const db = await getDbClient();
-  const [{ data }, { data: regionsData }] = await Promise.all([
-    db.from("country_profiles").select("*").eq("slug", slug).eq("status", "published").is("deleted_at", null).single(),
-    db.from("regions").select("id, name"),
-  ]);
-  if (!data) return null;
-  const regions = new Map((regionsData ?? []).map((r) => [r.id, r]));
-  return mapCountryRow(data, regions);
+  return cachedCmsQuery(["sb-country-slug", slug], async () => {
+    const db = getStaticDbClient();
+    const [{ data }, { data: regionsData }] = await Promise.all([
+      db.from("country_profiles").select("*").eq("slug", slug).eq("status", "published").is("deleted_at", null).single(),
+      db.from("regions").select("id, name"),
+    ]);
+    if (!data) return null;
+    const regions = new Map((regionsData ?? []).map((r) => [r.id, r]));
+    return mapCountryRow(data, regions);
+  });
 }
 
 export async function sbUpsertCountryProfile(
@@ -1209,6 +1286,7 @@ export async function sbUpsertCountryProfile(
     .single();
   if (error || !data) throw new Error(error?.message || "Unable to save country profile.");
   await logAudit(db, actor, "country_profile.upsert", "country_profiles", id, { slug: data.slug });
+  invalidateCmsCache();
   const { data: regionsData } = await db.from("regions").select("id, name");
   return mapCountryRow(data, new Map((regionsData ?? []).map((r) => [r.id, r])));
 }
@@ -1218,44 +1296,49 @@ export async function sbListIntelligenceEntries(options?: {
   regionId?: string;
   includeDrafts?: boolean;
 }): Promise<IntelligenceEntry[]> {
-  const db = await getDbClient();
-  let q = db.from("intelligence_entries").select("*").is("deleted_at", null).order("occurred_at", { ascending: false });
-  if (!options?.includeDrafts) q = q.eq("status", "published");
-  if (options?.entryType) q = q.eq("entry_type", options.entryType);
-  if (options?.regionId) q = q.eq("region_id", options.regionId);
-  const [{ data }, { data: sourcesData }] = await Promise.all([q, db.from("intelligence_sources").select("*")]);
-  const sourcesByEntry = new Map<string, IntelligenceEntry["sources"]>();
-  for (const s of sourcesData ?? []) {
-    const arr = sourcesByEntry.get(s.intelligence_entry_id) ?? [];
-    arr.push({
-      id: s.id,
-      sourceName: s.source_name,
-      sourceType: s.source_type,
-      sourceUrl: s.source_url,
-      publicationDate: s.publication_date,
-      reliabilityNote: s.reliability_note,
-    });
-    sourcesByEntry.set(s.intelligence_entry_id, arr);
-  }
-  return (data ?? []).map((e) => ({
-    id: e.id,
-    slug: e.slug,
-    headline: e.headline,
-    entryType: e.entry_type,
-    countryOrRegion: e.country_or_region,
-    regionId: e.region_id ?? null,
-    countryId: e.country_id ?? null,
-    subject: e.subject,
-    occurredAt: e.occurred_at,
-    verificationStatus: e.verification_status,
-    confidenceAssessment: e.confidence_assessment,
-    analyticalContext: e.analytical_context,
-    verificationMethodology: e.verification_methodology ?? null,
-    geolocationNote: e.geolocation_note ?? null,
-    sources: sourcesByEntry.get(e.id) ?? [],
-    status: e.status,
-    createdAt: e.created_at,
-  }));
+  const fetchEntries = async (): Promise<IntelligenceEntry[]> => {
+    const db = options?.includeDrafts ? await getDbClient() : getStaticDbClient();
+    let q = db.from("intelligence_entries").select("*").is("deleted_at", null).order("occurred_at", { ascending: false });
+    if (!options?.includeDrafts) q = q.eq("status", "published");
+    if (options?.entryType) q = q.eq("entry_type", options.entryType);
+    if (options?.regionId) q = q.eq("region_id", options.regionId);
+    const [{ data }, { data: sourcesData }] = await Promise.all([q, db.from("intelligence_sources").select("*")]);
+    const sourcesByEntry = new Map<string, IntelligenceEntry["sources"]>();
+    for (const s of sourcesData ?? []) {
+      const arr = sourcesByEntry.get(s.intelligence_entry_id) ?? [];
+      arr.push({
+        id: s.id,
+        sourceName: s.source_name,
+        sourceType: s.source_type,
+        sourceUrl: s.source_url,
+        publicationDate: s.publication_date,
+        reliabilityNote: s.reliability_note,
+      });
+      sourcesByEntry.set(s.intelligence_entry_id, arr);
+    }
+    return (data ?? []).map((e) => ({
+      id: e.id,
+      slug: e.slug,
+      headline: e.headline,
+      entryType: e.entry_type,
+      countryOrRegion: e.country_or_region,
+      regionId: e.region_id ?? null,
+      countryId: e.country_id ?? null,
+      subject: e.subject,
+      occurredAt: e.occurred_at,
+      verificationStatus: e.verification_status,
+      confidenceAssessment: e.confidence_assessment,
+      analyticalContext: e.analytical_context,
+      verificationMethodology: e.verification_methodology ?? null,
+      geolocationNote: e.geolocation_note ?? null,
+      sources: sourcesByEntry.get(e.id) ?? [],
+      status: e.status,
+      createdAt: e.created_at,
+    }));
+  };
+  if (options?.includeDrafts) return fetchEntries();
+  const key = JSON.stringify({ entryType: options?.entryType ?? "", regionId: options?.regionId ?? "" });
+  return cachedCmsQuery(["sb-intel", key], fetchEntries);
 }
 
 export async function sbUpsertIntelligenceEntry(
@@ -1303,6 +1386,7 @@ export async function sbUpsertIntelligenceEntry(
   }
 
   await logAudit(db, actor, "intelligence.upsert", "intelligence_entries", id, { slug: data.slug });
+  invalidateCmsCache();
   return {
     id: data.id,
     slug: data.slug,
@@ -1325,38 +1409,42 @@ export async function sbUpsertIntelligenceEntry(
 }
 
 export async function sbListDatasets(includeDrafts = false): Promise<Dataset[]> {
-  const db = await getDbClient();
-  let q = db.from("datasets").select("*").order("created_at", { ascending: false });
-  if (!includeDrafts) q = q.eq("status", "published");
-  const [{ data }, { data: sourcesData }] = await Promise.all([q, db.from("dataset_sources").select("*")]);
-  const srcByDs = new Map<string, Dataset["sources"]>();
-  for (const s of sourcesData ?? []) {
-    const arr = srcByDs.get(s.dataset_id) ?? [];
-    arr.push({
-      id: s.id,
-      sourceTitle: s.source_title,
-      publisher: s.publisher,
-      sourceUrl: s.source_url,
-      accessedDate: s.accessed_date,
-    });
-    srcByDs.set(s.dataset_id, arr);
-  }
-  return (data ?? []).map((d) => ({
-    id: d.id,
-    slug: d.slug,
-    title: d.title,
-    category: d.category,
-    description: d.description,
-    methodology: d.methodology,
-    limitations: d.limitations,
-    coveragePeriod: d.coverage_period,
-    lastUpdatedLabel: d.last_updated_label,
-    chartType: d.chart_type,
-    seriesData: d.series_data,
-    tabularData: Array.isArray(d.tabular_data) ? d.tabular_data : [],
-    sources: srcByDs.get(d.id) ?? [],
-    status: d.status,
-  }));
+  const fetchDatasets = async (): Promise<Dataset[]> => {
+    const db = includeDrafts ? await getDbClient() : getStaticDbClient();
+    let q = db.from("datasets").select("*").order("created_at", { ascending: false });
+    if (!includeDrafts) q = q.eq("status", "published");
+    const [{ data }, { data: sourcesData }] = await Promise.all([q, db.from("dataset_sources").select("*")]);
+    const srcByDs = new Map<string, Dataset["sources"]>();
+    for (const s of sourcesData ?? []) {
+      const arr = srcByDs.get(s.dataset_id) ?? [];
+      arr.push({
+        id: s.id,
+        sourceTitle: s.source_title,
+        publisher: s.publisher,
+        sourceUrl: s.source_url,
+        accessedDate: s.accessed_date,
+      });
+      srcByDs.set(s.dataset_id, arr);
+    }
+    return (data ?? []).map((d) => ({
+      id: d.id,
+      slug: d.slug,
+      title: d.title,
+      category: d.category,
+      description: d.description,
+      methodology: d.methodology,
+      limitations: d.limitations,
+      coveragePeriod: d.coverage_period,
+      lastUpdatedLabel: d.last_updated_label,
+      chartType: d.chart_type,
+      seriesData: d.series_data,
+      tabularData: Array.isArray(d.tabular_data) ? d.tabular_data : [],
+      sources: srcByDs.get(d.id) ?? [],
+      status: d.status,
+    }));
+  };
+  if (includeDrafts) return fetchDatasets();
+  return cachedCmsQuery(["sb-datasets"], fetchDatasets);
 }
 
 export async function sbUpsertDataset(actor: UserProfile, input: Omit<Dataset, "id"> & { id?: string }): Promise<Dataset> {
@@ -1383,6 +1471,7 @@ export async function sbUpsertDataset(actor: UserProfile, input: Omit<Dataset, "
     .single();
   if (error || !data) throw new Error(error?.message || "Unable to save dataset.");
   await logAudit(db, actor, "dataset.upsert", "datasets", id, { slug: data.slug });
+  invalidateCmsCache();
   return {
     id: data.id,
     slug: data.slug,
@@ -1402,72 +1491,82 @@ export async function sbUpsertDataset(actor: UserProfile, input: Omit<Dataset, "
 }
 
 export async function sbListTimelines(): Promise<Timeline[]> {
-  const db = await getDbClient();
-  const [{ data }, { data: eventsData }] = await Promise.all([
-    db.from("timelines").select("*").eq("status", "published"),
-    db.from("timeline_events").select("*").order("sort_date", { ascending: true }),
-  ]);
-  const eventsByTl = new Map<string, Timeline["events"]>();
-  for (const ev of eventsData ?? []) {
-    const arr = eventsByTl.get(ev.timeline_id) ?? [];
-    arr.push({
-      id: ev.id,
-      eventDateLabel: ev.event_date_label,
-      sortDate: ev.sort_date,
-      title: ev.title,
-      summary: ev.summary,
-      sourceCitation: ev.source_citation,
-    });
-    eventsByTl.set(ev.timeline_id, arr);
-  }
-  return (data ?? []).map((t) => ({
-    id: t.id,
-    slug: t.slug,
-    title: t.title,
-    description: t.description,
-    regionId: t.region_id ?? null,
-    events: eventsByTl.get(t.id) ?? [],
-    status: t.status,
-  }));
+  return cachedCmsQuery(["sb-timelines"], async () => {
+    const db = getStaticDbClient();
+    const [{ data }, { data: eventsData }] = await Promise.all([
+      db.from("timelines").select("*").eq("status", "published"),
+      db.from("timeline_events").select("*").order("sort_date", { ascending: true }),
+    ]);
+    const eventsByTl = new Map<string, Timeline["events"]>();
+    for (const ev of eventsData ?? []) {
+      const arr = eventsByTl.get(ev.timeline_id) ?? [];
+      arr.push({
+        id: ev.id,
+        eventDateLabel: ev.event_date_label,
+        sortDate: ev.sort_date,
+        title: ev.title,
+        summary: ev.summary,
+        sourceCitation: ev.source_citation,
+      });
+      eventsByTl.set(ev.timeline_id, arr);
+    }
+    return (data ?? []).map((t) => ({
+      id: t.id,
+      slug: t.slug,
+      title: t.title,
+      description: t.description,
+      regionId: t.region_id ?? null,
+      events: eventsByTl.get(t.id) ?? [],
+      status: t.status,
+    }));
+  });
 }
 
 // ----------------------------------------------------------------------------
 // Events & Registrations
 // ----------------------------------------------------------------------------
 export async function sbListEvents(includeDrafts = false): Promise<TddEvent[]> {
-  const db = await getDbClient();
-  let q = db.from("events").select("*").is("deleted_at", null).order("starts_at", { ascending: true });
-  if (!includeDrafts) q = q.neq("status", "draft");
-  const [{ data }, { data: speakersData }, regsData] = await Promise.all([
-    q,
-    db.from("event_speakers").select("*").order("display_order", { ascending: true }),
-    includeDrafts ? db.from("event_registrations").select("event_id, approval_status") : Promise.resolve({ data: [] }),
-  ]);
-  const speakersByEv = new Map<string, typeof speakersData>();
-  for (const s of speakersData ?? []) {
-    const arr = speakersByEv.get(s.event_id) ?? [];
-    arr.push(s);
-    speakersByEv.set(s.event_id, arr);
-  }
-  const regCounts = new Map<string, number>();
-  for (const r of regsData.data ?? []) {
-    if (r.approval_status !== "cancelled" && r.approval_status !== "declined") {
-      regCounts.set(r.event_id, (regCounts.get(r.event_id) ?? 0) + 1);
+  const fetchEvents = async (): Promise<TddEvent[]> => {
+    const db = includeDrafts ? await getDbClient() : getStaticDbClient();
+    let q = db.from("events").select("*").is("deleted_at", null).order("starts_at", { ascending: true });
+    if (!includeDrafts) q = q.neq("status", "draft");
+    const [{ data }, { data: speakersData }, regsData] = await Promise.all([
+      q,
+      db.from("event_speakers").select("*").order("display_order", { ascending: true }),
+      includeDrafts ? db.from("event_registrations").select("event_id, approval_status") : Promise.resolve({ data: [] }),
+    ]);
+    const speakersByEv = new Map<string, typeof speakersData>();
+    for (const s of speakersData ?? []) {
+      const arr = speakersByEv.get(s.event_id) ?? [];
+      arr.push(s);
+      speakersByEv.set(s.event_id, arr);
     }
-  }
-  return (data ?? []).map((ev) => mapEventRow(ev, speakersByEv.get(ev.id) ?? [], regCounts, includeDrafts));
+    const regCounts = new Map<string, number>();
+    for (const r of regsData.data ?? []) {
+      if (r.approval_status !== "cancelled" && r.approval_status !== "declined") {
+        regCounts.set(r.event_id, (regCounts.get(r.event_id) ?? 0) + 1);
+      }
+    }
+    return (data ?? []).map((ev) => mapEventRow(ev, speakersByEv.get(ev.id) ?? [], regCounts, includeDrafts));
+  };
+  if (includeDrafts) return fetchEvents();
+  return cachedCmsQuery(["sb-events"], fetchEvents);
 }
 
 export async function sbGetEventBySlug(slug: string, includePrivateLink = false): Promise<TddEvent | null> {
-  const db = await getDbClient();
-  const { data } = await db.from("events").select("*").eq("slug", slug).neq("status", "draft").is("deleted_at", null).single();
-  if (!data) return null;
-  const { data: speakers } = await db
-    .from("event_speakers")
-    .select("*")
-    .eq("event_id", data.id)
-    .order("display_order", { ascending: true });
-  return mapEventRow(data, speakers ?? [], new Map(), includePrivateLink);
+  const fetchEvent = async (): Promise<TddEvent | null> => {
+    const db = includePrivateLink ? await getDbClient() : getStaticDbClient();
+    const { data } = await db.from("events").select("*").eq("slug", slug).neq("status", "draft").is("deleted_at", null).single();
+    if (!data) return null;
+    const { data: speakers } = await db
+      .from("event_speakers")
+      .select("*")
+      .eq("event_id", data.id)
+      .order("display_order", { ascending: true });
+    return mapEventRow(data, speakers ?? [], new Map(), includePrivateLink);
+  };
+  if (includePrivateLink) return fetchEvent();
+  return cachedCmsQuery(["sb-event-slug", slug], fetchEvent);
 }
 
 export async function sbUpsertEvent(actor: UserProfile, input: Omit<TddEvent, "id"> & { id?: string }): Promise<TddEvent> {
@@ -1501,6 +1600,7 @@ export async function sbUpsertEvent(actor: UserProfile, input: Omit<TddEvent, "i
     slug: data.slug,
     status: data.status,
   });
+  invalidateCmsCache();
   return mapEventRow(data, [], new Map(), true);
 }
 
@@ -2068,6 +2168,7 @@ export async function sbCreateOrUpdateStaffUser(
     roleSlug: input.roleSlug,
     isActive: input.isActive,
   });
+  invalidateCmsCache([PROFILE_CACHE_TAG, CMS_CACHE_TAG]);
   return mapSupabaseProfileRow(data);
 }
 
@@ -2142,6 +2243,7 @@ export async function sbUpdateOwnProfile(
   await logAudit(db, actor, "profile.self_updated", "profiles", actor.id, {
     onboardingStatus: data.onboarding_status,
   });
+  invalidateCmsCache([PROFILE_CACHE_TAG]);
   return mapSupabaseProfileRow(data);
 }
 
@@ -2218,6 +2320,7 @@ export async function sbUpdateUserProfileAdmin(
     roleSlug: data.role_slug,
     onboardingStatus: data.onboarding_status,
   });
+  invalidateCmsCache([PROFILE_CACHE_TAG]);
   return mapSupabaseProfileRow(data);
 }
 
@@ -2246,6 +2349,7 @@ export async function sbResetUserPasswordAdmin(
     .single();
   if (error || !data) throw new Error(error?.message || "Unable to update profile after password reset.");
   await logAudit(db, actor, "user.credentials_reset", "profiles", targetId, { requirePasswordChange });
+  invalidateCmsCache([PROFILE_CACHE_TAG]);
   return mapSupabaseProfileRow(data);
 }
 
@@ -2302,6 +2406,7 @@ export async function sbResetAllOnboardingProfilesAdmin(
     mode,
     affectedCount: targets.length,
   });
+  invalidateCmsCache([PROFILE_CACHE_TAG]);
   return targets.length;
 }
 
@@ -2322,28 +2427,70 @@ export async function sbListAuditLogsAdmin(limit = 100): Promise<AuditLog[]> {
 }
 
 export async function sbGetAdminOverviewMetrics(user: UserProfile) {
-  const [articles, pubs, contributors, subs, enquiries, events, auditLogs] = await Promise.all([
-    sbListArticlesForStaff(user),
-    sbListAllPublicationsAdmin(),
-    sbListContributors(false),
-    hasMinimumRole(user.roleSlug, "admin") ? sbListNewsletterSubscribersAdmin() : Promise.resolve([]),
-    hasMinimumRole(user.roleSlug, "admin") ? sbListContactEnquiriesAdmin() : Promise.resolve([]),
-    sbListEvents(true),
-    hasMinimumRole(user.roleSlug, "admin") ? sbListAuditLogsAdmin(8) : Promise.resolve([]),
+  const db = await getDbClient();
+  const isStaffAdmin = hasMinimumRole(user.roleSlug, "admin");
+  const isAuthor = isAuthorRole(user.roleSlug);
+
+  let recentQuery = db
+    .from("articles")
+    .select("id, slug, title, status, article_type, category_id, contributor_id, research_area_id, reading_time_minutes, view_count, published_at, updated_at, created_at, created_by")
+    .is("deleted_at", null)
+    .order("updated_at", { ascending: false })
+    .limit(6);
+  if (isAuthor) recentQuery = recentQuery.eq("created_by", user.id);
+
+  let pubCountQ = db.from("articles").select("id", { count: "exact", head: true }).eq("status", "published").is("deleted_at", null);
+  let revCountQ = db.from("articles").select("id", { count: "exact", head: true }).in("status", ["submitted_for_review", "under_editorial_review"]).is("deleted_at", null);
+  if (isAuthor) {
+    pubCountQ = pubCountQ.eq("created_by", user.id);
+    revCountQ = revCountQ.eq("created_by", user.id);
+  }
+
+  const [
+    recentRes,
+    lookups,
+    pubArtCountRes,
+    revCountRes,
+    pubPaperRes,
+    contribCountRes,
+    activeSubRes,
+    pendingSubRes,
+    totalEnqRes,
+    openEnqRes,
+    eventsRes,
+    auditLogs,
+  ] = await Promise.all([
+    recentQuery,
+    loadArticleLookups(db),
+    pubCountQ,
+    revCountQ,
+    db.from("publications").select("status, download_count").is("deleted_at", null),
+    db.from("contributors").select("id", { count: "exact", head: true }).eq("is_active", true).is("deleted_at", null),
+    isStaffAdmin ? db.from("newsletter_subscribers").select("id", { count: "exact", head: true }).eq("status", "active") : Promise.resolve({ count: 0 }),
+    isStaffAdmin ? db.from("newsletter_subscribers").select("id", { count: "exact", head: true }).eq("status", "pending_verification") : Promise.resolve({ count: 0 }),
+    isStaffAdmin ? db.from("contact_enquiries").select("id", { count: "exact", head: true }) : Promise.resolve({ count: 0 }),
+    isStaffAdmin ? db.from("contact_enquiries").select("id", { count: "exact", head: true }).in("status", ["new", "in_review"]) : Promise.resolve({ count: 0 }),
+    db.from("events").select("id", { count: "exact", head: true }).eq("status", "upcoming").is("deleted_at", null),
+    isStaffAdmin ? sbListAuditLogsAdmin(8) : Promise.resolve([]),
   ]);
 
+  const pubRows = pubPaperRes.data ?? [];
+  const recentArticles = (recentRes.data ?? []).map((row) =>
+    mapArticleRow({ ...row, body_markdown: "" }, lookups.contributors, lookups.categories, lookups.areas)
+  );
+
   return {
-    publishedArticles: articles.filter((a) => a.status === "published").length,
-    totalPublications: pubs.filter((p) => p.status === "published").length,
-    totalContributors: contributors.length,
-    activeSubscribers: subs.filter((s) => s.status === "active").length,
-    pendingSubscribers: subs.filter((s) => s.status === "pending_verification").length,
-    totalDownloads: pubs.reduce((sum, p) => sum + p.downloadCount, 0),
-    totalEnquiries: enquiries.length,
-    openEnquiries: enquiries.filter((e) => e.status === "new" || e.status === "in_review").length,
-    upcomingEvents: events.filter((e) => e.status === "upcoming").length,
-    pendingReviews: articles.filter((a) => a.status === "submitted_for_review" || a.status === "under_editorial_review").length,
-    recentArticles: articles.slice(0, 6),
+    publishedArticles: pubArtCountRes.count ?? 0,
+    totalPublications: pubRows.filter((p) => p.status === "published").length,
+    totalContributors: contribCountRes.count ?? 0,
+    activeSubscribers: activeSubRes.count ?? 0,
+    pendingSubscribers: pendingSubRes.count ?? 0,
+    totalDownloads: pubRows.reduce((sum, p) => sum + (p.download_count ?? 0), 0),
+    totalEnquiries: totalEnqRes.count ?? 0,
+    openEnquiries: openEnqRes.count ?? 0,
+    upcomingEvents: eventsRes.count ?? 0,
+    pendingReviews: revCountRes.count ?? 0,
+    recentArticles,
     recentAuditLogs: auditLogs,
   };
 }
@@ -2575,6 +2722,7 @@ export async function sbRemoveDemoContent(actor: UserProfile): Promise<{ removed
     timelines: tls.data?.length ?? 0,
   };
   await logAudit(db, actor, "demo_content.removed", "site_settings", "global", removedCounts);
+  invalidateCmsCache();
   return { removedCounts };
 }
 
@@ -2757,6 +2905,7 @@ export async function sbRestoreDemoContent(actor: UserProfile): Promise<void> {
     .update({ demo_content_removed: false, featured_article_ids: seed.siteSettings.featuredArticleIds })
     .eq("setting_key", "global");
   await logAudit(db, actor, "demo_content.restored", "site_settings", "global");
+  invalidateCmsCache();
 }
 
 function mapEmailDispatchRow(r: Record<string, unknown>): EmailDispatchRecord {

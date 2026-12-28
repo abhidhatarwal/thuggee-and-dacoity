@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     "Lawful public-source intelligence analysis, Global Situation Monitor, Country Profiles, Regional Hubs, Timelines, Datasets, and OSINT research.",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 function verificationBadge(status: string) {
   switch (status) {

@@ -5,7 +5,6 @@ import { CookieConsentBanner } from "@/components/layout/CookieConsentBanner";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { safeJsonLdStringify } from "@/lib/security";
-import { getCurrentSession } from "@/lib/services/auth";
 import { getNavigationItems, getSiteSettings, listResearchAreas } from "@/lib/services/repository";
 
 const ebGaramond = EB_Garamond({
@@ -84,11 +83,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [settings, navItems, researchAreas, session] = await Promise.all([
+  const [settings, navItems, researchAreas] = await Promise.all([
     getSiteSettings(),
     getNavigationItems("header"),
     listResearchAreas(),
-    getCurrentSession(),
   ]);
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
@@ -115,7 +113,6 @@ export default async function RootLayout({
         <SiteHeader
           navItems={navItems}
           researchAreas={researchAreas}
-          currentUser={session?.user ?? null}
         />
         {settings.maintenanceMode && (
           <div className="bg-[#2C1E12] px-4 py-2 text-center text-xs font-bold text-[#EDE7DB]">

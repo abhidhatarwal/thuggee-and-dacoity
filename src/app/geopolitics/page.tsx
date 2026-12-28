@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "Geopolitical power alignments, maritime corridors, and regional order analysis from TDD.",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function GeopoliticsPage() {
   const [geoRes, irRes, regions] = await Promise.all([

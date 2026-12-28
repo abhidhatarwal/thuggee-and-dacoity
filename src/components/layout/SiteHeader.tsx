@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, Search, X } from "lucide-react";
@@ -11,15 +11,67 @@ import { TddLogo } from "../ui/TddLogo";
 interface SiteHeaderProps {
   navItems: NavigationItem[];
   researchAreas: ResearchArea[];
-  currentUser: UserProfile | null;
+  currentUser?: UserProfile | null;
 }
 
-export function SiteHeader({ navItems, currentUser }: SiteHeaderProps) {
+export function SiteHeader({ navItems, currentUser = null }: SiteHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchInput, setSearchInput] = useState("");
+  const [clientUser, setClientUser] = useState<UserProfile | null>(currentUser);
+
+  useEffect(() => {
+    if (pathname?.startsWith("/admin")) return;
+    const hasHint =
+      typeof document !== "undefined" &&
+      /(?:^|;\s*)tdd_ui_auth=1(?:;|$)/.test(document.cookie);
+
+    if (!hasHint) {
+      setClientUser(null);
+      try {
+        sessionStorage.removeItem("tdd_ui_user");
+      } catch {
+        // ignore storage errors
+      }
+      return;
+    }
+
+    try {
+      const cached = sessionStorage.getItem("tdd_ui_user");
+      if (cached) {
+        setClientUser(JSON.parse(cached) as UserProfile);
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    let cancelled = false;
+    fetch("/api/auth/me")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: UserProfile | null } | null) => {
+        if (cancelled) return;
+        const nextUser = data?.user ?? null;
+        setClientUser(nextUser);
+        try {
+          if (nextUser) {
+            sessionStorage.setItem("tdd_ui_user", JSON.stringify(nextUser));
+          } else {
+            sessionStorage.removeItem("tdd_ui_user");
+          }
+        } catch {
+          // ignore
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  const activeUser = currentUser ?? clientUser;
 
   if (pathname?.startsWith("/admin")) {
     return null;
@@ -42,15 +94,15 @@ export function SiteHeader({ navItems, currentUser }: SiteHeaderProps) {
         </Link>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {currentUser && isStaffRole(currentUser.roleSlug) ? (
+          {activeUser && isStaffRole(activeUser.roleSlug) ? (
             <Link
               href="/admin"
-              title={getRolePortalLabel(currentUser.roleSlug)}
+              title={getRolePortalLabel(activeUser.roleSlug)}
               className="inline-flex h-8 max-w-[118px] sm:max-w-none items-center justify-center whitespace-nowrap border border-[#4A3522] bg-[#E4DDD0] px-2 sm:px-2.5 text-[11px] font-bold leading-none text-[#111111] hover:bg-[#2C1E12] hover:text-[#EDE7DB]"
             >
-              <span className="truncate">{getRolePortalLabel(currentUser.roleSlug)}</span>
+              <span className="truncate">{getRolePortalLabel(activeUser.roleSlug)}</span>
             </Link>
-          ) : currentUser ? (
+          ) : activeUser ? (
             <Link
               href="/account"
               className="inline-flex h-8 items-center justify-center whitespace-nowrap border border-[#4A3522] bg-[#E4DDD0] px-2.5 text-[11px] font-bold leading-none text-[#111111] hover:bg-[#2C1E12] hover:text-[#EDE7DB]"

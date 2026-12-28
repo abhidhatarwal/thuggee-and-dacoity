@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "Webinars, roundtables, workshops, public lectures, and research discussions hosted by TDD.",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function EventsPage() {
   const events = await listEvents(false);

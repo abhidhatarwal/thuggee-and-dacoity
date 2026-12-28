@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { mutateLocalStore, readLocalStore } from "../data/local-store";
 import {
@@ -13,8 +14,10 @@ import {
 import { isSupabaseConfigured } from "../supabase/config";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "../supabase/server";
 import type { OnboardingStatus, RoleSlug, UserProfile } from "../types";
+import { cachedCmsQuery, PROFILE_CACHE_TAG } from "./cache-utils";
 
 export const SESSION_COOKIE_NAME = "tdd_session";
+export const UI_AUTH_COOKIE_NAME = "tdd_ui_auth";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function mapSupabaseProfileRow(profile: Record<string, any>): UserProfile {
@@ -55,8 +58,15 @@ export interface AuthSession {
   mode: "supabase" | "local_store";
 }
 
-export async function getCurrentSession(): Promise<AuthSession | null> {
+async function resolveCurrentSession(): Promise<AuthSession | null> {
+  const cookieStore = await cookies();
+
   if (isSupabaseConfigured()) {
+    const hasSbAuthCookie = cookieStore
+      .getAll()
+      .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+    if (!hasSbAuthCookie) return null;
+
     const supabase = await createSupabaseServerClient();
     if (!supabase) return null;
     const {
@@ -64,11 +74,18 @@ export async function getCurrentSession(): Promise<AuthSession | null> {
     } = await supabase.auth.getUser();
     if (!user) return null;
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .single();
+    const admin = createSupabaseAdminClient();
+    const profile = admin
+      ? await cachedCmsQuery(
+          ["sb-profile", user.id],
+          async () => {
+            const { data } = await admin.from("profiles").select("*").eq("id", user.id).single();
+            return data;
+          },
+          60,
+          [PROFILE_CACHE_TAG]
+        )
+      : (await supabase.from("profiles").select("*").eq("id", user.id).single()).data;
 
     if (!profile || !profile.is_active) return null;
 
@@ -78,7 +95,6 @@ export async function getCurrentSession(): Promise<AuthSession | null> {
     };
   }
 
-  const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const payload = verifySessionToken(token);
   if (!payload) return null;
@@ -91,6 +107,8 @@ export async function getCurrentSession(): Promise<AuthSession | null> {
   void _omit;
   return { user: safeProfile, mode: "local_store" };
 }
+
+export const getCurrentSession = cache(resolveCurrentSession);
 
 export async function requireRole(minimumRole: RoleSlug): Promise<AuthSession> {
   const session = await getCurrentSession();
@@ -257,6 +275,7 @@ export async function clearSessionCookies(): Promise<void> {
   }
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE_NAME);
+  cookieStore.delete(UI_AUTH_COOKIE_NAME);
 }
 
 export async function createPasswordResetToken(email: string): Promise<{ token: string | null }> {

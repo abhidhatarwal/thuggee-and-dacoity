@@ -222,6 +222,7 @@ export function AdminShell({
                 <Link
                   key={ws.id}
                   href={landingHref}
+                  prefetch={true}
                   onClick={() => setSidebarOpen(false)}
                   className={`flex items-center gap-2.5 border-b border-[#4A3522]/20 px-3 py-2.5 text-xs transition-colors ${
                     active
@@ -277,6 +278,7 @@ export function AdminShell({
                   <Link
                     key={tab.href}
                     href={tab.href}
+                    prefetch={true}
                     className={`border px-3 py-1.5 text-xs font-bold uppercase transition-colors ${
                       isTabActive
                         ? "border-[#2C1E12] bg-[#2C1E12] text-[#EDE7DB]"

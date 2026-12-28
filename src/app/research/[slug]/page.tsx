@@ -5,18 +5,15 @@ import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import { ArticleInteractiveTools } from "@/components/research/ArticleInteractiveTools";
 import { extractTocFromMarkdown, renderSafeMarkdownHtml, safeJsonLdStringify } from "@/lib/security";
-import { getCurrentSession } from "@/lib/services/auth";
 import {
   getContributorBySlug,
   getPublishedArticleBySlug,
-  incrementArticleView,
   listContributors,
   listPublishedArticles,
-  listSavedArticleIds,
 } from "@/lib/services/repository";
 import { formatInstitutionalDate } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -52,15 +49,11 @@ export default async function ArticleDetailPage({
   const article = await getPublishedArticleBySlug(slug);
   if (!article) notFound();
 
-  await incrementArticleView(article.id, article.categorySlug);
-
-  const [session, allArticlesRes, contributors] = await Promise.all([
-    getCurrentSession(),
+  const [allArticlesRes, contributors] = await Promise.all([
     listPublishedArticles({ limit: 20 }),
     listContributors(),
   ]);
 
-  const savedIds = session ? await listSavedArticleIds(session.user.id) : [];
   const contributor = contributors.find((c) => c.id === article.contributorId) ?? null;
   if (contributor) await getContributorBySlug(contributor.slug);
 
@@ -178,8 +171,7 @@ export default async function ArticleDetailPage({
               articleTitle={article.title}
               authorName={article.authorName || "TDD Research Desk"}
               year={pubYear}
-              initiallySaved={savedIds.includes(article.id)}
-              isSignedIn={Boolean(session)}
+              topicSlug={article.categorySlug}
             />
           </aside>
 

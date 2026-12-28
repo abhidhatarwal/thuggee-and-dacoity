@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: "Directory of TDD fellows, directors, editorial board members, and guest contributors.",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function ContributorsPage() {
   const contributors = await listContributors(false);

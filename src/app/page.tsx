@@ -11,7 +11,7 @@ import {
 } from "@/lib/services/repository";
 import { formatInstitutionalDate } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function HomePage() {
   const [settings, featuredRes, latestRes, perspectivesRes, categories, researchAreas, publications] =

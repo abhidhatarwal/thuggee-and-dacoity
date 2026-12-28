@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: "Defence policy, national security, deterrence stability, and open-source strategic analysis from TDD.",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function StrategicAffairsPage() {
   const [secRes, defRes, saRes] = await Promise.all([

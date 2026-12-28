@@ -14,7 +14,14 @@ import {
   isExecutiveRole,
 } from "../security";
 import { isSupabaseConfigured } from "../supabase/config";
+import { invalidateCmsCache } from "./cache-utils";
 import * as sb from "./supabase-repository";
+
+function mutateCmsStore<T>(fn: (draft: ReturnType<typeof readLocalStore>) => T): T {
+  const result = mutateLocalStore(fn);
+  invalidateCmsCache();
+  return result;
+}
 import type {
   AnalyticsSummary,
   Article,
@@ -99,7 +106,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
 export async function updateSiteSettings(actor: UserProfile, updates: Partial<SiteSettings>): Promise<SiteSettings> {
   if (isSupabaseConfigured()) return sb.sbUpdateSiteSettings(actor, updates);
 
-  return mutateLocalStore((store) => {
+  return mutateCmsStore((store) => {
     store.siteSettings = { ...store.siteSettings, ...updates };
     store.auditLogs.unshift({
       id: crypto.randomUUID(),
@@ -400,7 +407,7 @@ export async function upsertArticle(
     return { success: false, error: "An article with this URL slug already exists.", status: 409 };
   }
 
-  const saved = mutateLocalStore((draft) => {
+  const saved = mutateCmsStore((draft) => {
     const now = new Date().toISOString();
     const readingTime = input.readingTimeMinutes || estimateReadingTimeMinutes(input.bodyMarkdown);
     const id = existing?.id || crypto.randomUUID();
@@ -518,7 +525,7 @@ export async function transitionArticleWorkflow(
     return { success: false, error: check.reason || "Workflow transition denied.", status: 403 };
   }
 
-  const updated = mutateLocalStore((draft) => {
+  const updated = mutateCmsStore((draft) => {
     const target = draft.articles.find((a) => a.id === articleId)!;
     const fromStatus = target.status;
     target.status = toStatus;
@@ -668,7 +675,7 @@ export async function upsertPublication(
   input: Omit<Publication, "id" | "createdAt" | "updatedAt" | "downloadCount"> & { id?: string }
 ): Promise<Publication> {
   if (isSupabaseConfigured()) return sb.sbUpsertPublication(actor, input);
-  return mutateLocalStore((store) => {
+  return mutateCmsStore((store) => {
     const now = new Date().toISOString();
     const existing = input.id ? store.publications.find((p) => p.id === input.id) : undefined;
     const id = existing?.id || crypto.randomUUID();
@@ -931,7 +938,7 @@ export async function getEventBySlug(slug: string, includePrivateLink = false): 
 
 export async function upsertEvent(actor: UserProfile, input: Omit<TddEvent, "id"> & { id?: string }): Promise<TddEvent> {
   if (isSupabaseConfigured()) return sb.sbUpsertEvent(actor, input);
-  return mutateLocalStore((store) => {
+  return mutateCmsStore((store) => {
     const id = input.id || crypto.randomUUID();
     const existing = store.events.find((e) => e.id === id);
     const record: TddEvent = { ...input, id };
@@ -1960,7 +1967,7 @@ function isDemoRecord(id: string, isDemoFlag?: boolean): boolean {
 export async function removeDemoContent(actor: UserProfile): Promise<{ removedCounts: Record<string, number> }> {
   if (isSupabaseConfigured()) return sb.sbRemoveDemoContent(actor);
 
-  const removedCounts = mutateLocalStore((store) => {
+  const removedCounts = mutateCmsStore((store) => {
     const before = {
       articles: store.articles.length,
       publications: store.publications.length,
@@ -2019,7 +2026,7 @@ export async function restoreDemoContent(actor: UserProfile): Promise<void> {
   if (isSupabaseConfigured()) return sb.sbRestoreDemoContent(actor);
   const seed = createInitialSeedData(true);
 
-  mutateLocalStore((store) => {
+  mutateCmsStore((store) => {
     const mergeById = <T extends { id: string }>(target: T[], incoming: T[]) => {
       const existingIds = new Set(target.map((x) => x.id));
       for (const item of incoming) {
