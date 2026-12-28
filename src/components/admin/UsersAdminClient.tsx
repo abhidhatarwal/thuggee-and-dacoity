@@ -76,7 +76,6 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
   const [department, setDepartment] = useState(
     isSuperAdmin ? ROLE_DEFAULT_METADATA[initialRole].department : ""
   );
-  const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
   const [sendEmail, setSendEmail] = useState(true);
   const [includeTempPasswordInEmail, setIncludeTempPasswordInEmail] = useState(true);
@@ -122,9 +121,8 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
       return (
         u.fullName.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
-        (u.personalEmail ?? "").toLowerCase().includes(q) ||
-        (u.department ?? "").toLowerCase().includes(q) ||
-        (u.phoneNumber ?? "").toLowerCase().includes(q)
+        (u.title ?? "").toLowerCase().includes(q) ||
+        getRoleDisplayName(u.roleSlug).toLowerCase().includes(q)
       );
     });
   }, [users, searchQuery, roleFilter, statusFilter]);
@@ -163,7 +161,6 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
             roleSlug,
             title,
             department,
-            phoneNumber,
             password: password || undefined,
             sendEmail,
             includeTempPasswordInEmail,
@@ -196,7 +193,7 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
         const res = await fetch("/api/admin/users", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, fullName, roleSlug, title, department, phoneNumber, isActive: true, password }),
+          body: JSON.stringify({ email, fullName, roleSlug, title, department, isActive: true, password }),
         });
         const data = (await res.json()) as { error?: string };
         if (!res.ok) {
@@ -208,7 +205,6 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
 
       setPersonalEmail("");
       setFullName("");
-      setPhoneNumber("");
       setPassword("");
       router.refresh();
     } finally {
@@ -545,15 +541,6 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
               onChange={(e) => setDepartment(e.target.value)}
               className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
             />
-            {!isSuperAdmin && (
-              <input
-                type="tel"
-                placeholder="Phone Number"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
-              />
-            )}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-12 items-center">
@@ -632,7 +619,7 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
           <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#4A3522]" />
           <input
             type="search"
-            placeholder="Search users by name, email, department, phone..."
+            placeholder="Search users by name, position, or email..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full border border-[#4A3522] bg-[#EDE7DB] py-1.5 pl-8 pr-3 text-xs"
@@ -699,10 +686,7 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
                     )}
                   </div>
                   <p className="text-[#4A3522] truncate">
-                    Login: {u.email}
-                    {u.personalEmail ? ` · Personal: ${u.personalEmail}` : ""}
-                    {u.department ? ` · ${u.department}` : ""}
-                    {u.phoneNumber ? ` · ${u.phoneNumber}` : ""}
+                    {u.title || getRoleDisplayName(u.roleSlug)} · {u.email}
                   </p>
                 </div>
 

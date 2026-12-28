@@ -545,6 +545,9 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(page).toHaveURL(/\/admin/);
     await page.goto("/admin/users");
+    await expect(page.getByText(`${"Editor"} · ${onboardEmail}`)).toBeVisible();
+    await expect(page.getByText(personalDeliveryEmail)).toHaveCount(0);
+    await expect(page.getByText("+91 98111 22334")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Email Onboarding by Profile" })).toBeVisible();
     await page.getByRole("button", { name: /Send Email Onboarding/i }).nth(3).click();
     await expect(page.getByPlaceholder("Title / Designation")).not.toHaveValue("");
