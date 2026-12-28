@@ -4,7 +4,6 @@ import { EmailDispatchClient } from "@/components/admin/EmailDispatchClient";
 import { findAuthorizedSender, getAllowedDepartmentSenders } from "@/lib/email-senders";
 import { canAccessAdminModule, getRoleDisplayName, isStaffRole } from "@/lib/rbac";
 import { getCurrentSession } from "@/lib/services/auth";
-import { getResendDomainStatus } from "@/lib/services/email";
 import {
   listEmailDispatchesAdmin,
   listNewsletterSubscribersAdmin,
@@ -28,11 +27,10 @@ export default async function AdminEmailDispatchPage({
   const canSeeSubscribers = canAccessAdminModule(session.user.roleSlug, "newsletter");
   const prefillSender = sp.from ? findAuthorizedSender(session.user.roleSlug, sp.from)?.email : undefined;
 
-  const [users, subscribers, dispatches, domainStatus] = await Promise.all([
+  const [users, subscribers, dispatches] = await Promise.all([
     listUsersAdmin(),
     canSeeSubscribers ? listNewsletterSubscribersAdmin() : Promise.resolve([]),
     listEmailDispatchesAdmin(session.user),
-    getResendDomainStatus(),
   ]);
 
   const internalUsers = users
@@ -59,7 +57,6 @@ export default async function AdminEmailDispatchPage({
       internalUsers={internalUsers}
       subscriberEmails={subscriberEmails}
       initialDispatches={dispatches}
-      domainStatus={domainStatus}
       initialFrom={prefillSender}
       initialTo={typeof sp.to === "string" ? sp.to.slice(0, 254) : undefined}
       initialSubject={typeof sp.subject === "string" ? sp.subject.slice(0, 200) : undefined}

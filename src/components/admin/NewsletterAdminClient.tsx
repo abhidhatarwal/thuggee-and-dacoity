@@ -61,13 +61,7 @@ export function NewsletterAdminClient({
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#4A3522] pb-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Dispatch Registry</h1>
-          <p className="text-xs text-[#4A3522]">
-            {subscribers.filter((s) => s.status === "active").length} active ·{" "}
-            {subscribers.filter((s) => s.status === "pending_verification").length} pending verification
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Dispatch Registry</h1>
         <a
           href="/api/newsletter/export"
           download="tdd-newsletter-subscribers.csv"
@@ -79,7 +73,7 @@ export function NewsletterAdminClient({
 
       {/* Campaign Composer */}
       <div className="border border-[#4A3522] bg-[#E4DDD0] p-6 space-y-4">
-        <h2 className="font-serif-display text-lg font-bold text-[#111111]">Compose Briefing Campaign</h2>
+        <h2 className="text-base font-bold tracking-wider text-[#111111] uppercase">Compose Briefing Campaign</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <input placeholder="Campaign Subject *" value={subject} onChange={(e) => setSubject(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
           <input placeholder="Preview Text" value={previewText} onChange={(e) => setPreviewText(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
@@ -125,7 +119,7 @@ export function NewsletterAdminClient({
       {/* Campaigns & Subscribers */}
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="border border-[#4A3522] bg-[#E4DDD0] p-5">
-          <h2 className="font-serif-display text-lg font-bold text-[#111111]">Campaign History</h2>
+          <h2 className="text-base font-bold tracking-wider text-[#111111] uppercase">Campaign History</h2>
           <div className="mt-3 divide-y divide-[#4A3522]/25 text-xs">
             {campaigns.length === 0 ? (
               <p className="py-4 text-[#4A3522]">No campaigns created yet.</p>
@@ -144,7 +138,9 @@ export function NewsletterAdminClient({
         </div>
 
         <div className="border border-[#4A3522] bg-[#E4DDD0] p-5">
-          <h2 className="font-serif-display text-lg font-bold text-[#111111]">Subscribers</h2>
+          <h2 className="text-base font-bold tracking-wider text-[#111111] uppercase">
+            Subscribers ({subscribers.filter((s) => s.status === "active").length} active)
+          </h2>
           <div className="mt-3 divide-y divide-[#4A3522]/25 text-xs">
             {subscribers.length === 0 ? (
               <p className="py-4 text-[#4A3522]">No subscribers registered yet.</p>

@@ -9,7 +9,6 @@ import {
   OFFICIAL_EMAIL_TEMPLATES,
   type OfficialEmailTemplate,
 } from "@/lib/email-templates-catalog";
-import type { ResendDomainStatus } from "@/lib/services/email";
 import type { EmailDispatchRecord } from "@/lib/types";
 import { formatInstitutionalDate } from "@/lib/utils";
 
@@ -26,7 +25,6 @@ export function EmailDispatchClient({
   internalUsers,
   subscriberEmails,
   initialDispatches,
-  domainStatus,
   initialFrom,
   initialTo,
   initialSubject,
@@ -35,7 +33,6 @@ export function EmailDispatchClient({
   internalUsers: RecipientOption[];
   subscriberEmails: Array<{ id: string; email: string; fullName?: string | null }>;
   initialDispatches: EmailDispatchRecord[];
-  domainStatus: ResendDomainStatus;
   initialFrom?: string;
   initialTo?: string;
   initialSubject?: string;
@@ -158,8 +155,6 @@ export function EmailDispatchClient({
   };
 
   const selectedSenderSpec = allowedSenders.find((s) => s.email === fromEmail);
-  const senderDomain = fromEmail.split("@")[1]?.toLowerCase() ?? "";
-  const isSenderDomainVerified = senderDomain ? domainStatus.verifiedDomains.includes(senderDomain) : false;
 
   const previewParagraphs = useMemo(
     () =>
@@ -173,16 +168,10 @@ export function EmailDispatchClient({
   return (
     <div className="space-y-6 text-[#111111]">
       {/* Clean Masthead */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2C1E12] pb-4">
+      <div className="border-b border-[#2C1E12] pb-4">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-wider text-[#111111] uppercase">
           Department Email Dispatch
         </h1>
-
-        {domainStatus.configured && isSenderDomainVerified && (
-          <span className="border border-[#2C1E12] bg-[#2C1E12] px-3 py-1.5 text-[11px] font-bold uppercase text-[#EDE7DB]">
-            Verified · {senderDomain}
-          </span>
-        )}
       </div>
 
       {/* Clean Template Dropdown */}

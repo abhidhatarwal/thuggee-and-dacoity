@@ -159,14 +159,14 @@ export function ArticleEditorClient({
     <div className="space-y-6">
       {/* Toolbar Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#4A3522] pb-4">
-        <div>
+        <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">
-            {article ? "Edit Manuscript" : "New Research Manuscript"}
+            {article ? "Edit Manuscript" : "New Manuscript"}
           </h1>
-          <p className="text-xs text-[#4A3522]">
-            Status: <strong className="uppercase text-[#111111]">{status.replace(/_/g, " ")}</strong>
-            {autosaveStatus && ` · ${autosaveStatus}`}
-          </p>
+          <span className="border border-[#4A3522] bg-[#E4DDD0] px-2.5 py-1 text-[10px] font-bold text-[#2C1E12] uppercase">
+            {status.replace(/_/g, " ")}
+          </span>
+          {autosaveStatus && <span className="text-[11px] text-[#4A3522]">{autosaveStatus}</span>}
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -323,7 +323,7 @@ export function ArticleEditorClient({
         {/* Metadata & Workflow Sidebar */}
         <div className="lg:col-span-4 space-y-5">
           <div className="border border-[#4A3522] bg-[#E4DDD0] p-5 space-y-3">
-            <h2 className="font-serif-display text-lg font-bold text-[#111111]">Classification &amp; Attribution</h2>
+            <h2 className="text-base font-bold tracking-wider text-[#111111] uppercase">Classification &amp; Attribution</h2>
             <div>
               <label className="block text-[11px] font-semibold uppercase text-[#4A3522]">Category</label>
               <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="mt-1 w-full border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs">
@@ -364,7 +364,7 @@ export function ArticleEditorClient({
 
           {isEditorPlus && (
             <div className="border border-[#4A3522] bg-[#E4DDD0] p-5 space-y-3">
-              <h2 className="font-serif-display text-lg font-bold text-[#111111]">Schedule &amp; Status</h2>
+              <h2 className="text-base font-bold tracking-wider text-[#111111] uppercase">Schedule &amp; Status</h2>
               <label className="block text-[11px] font-semibold uppercase text-[#4A3522]">Scheduled Publication</label>
               <input
                 type="datetime-local"
@@ -385,7 +385,7 @@ export function ArticleEditorClient({
           )}
 
           <div className="border border-[#4A3522] bg-[#E4DDD0] p-5 space-y-3">
-            <h2 className="font-serif-display text-lg font-bold text-[#111111]">SEO Metadata</h2>
+            <h2 className="text-base font-bold tracking-wider text-[#111111] uppercase">SEO Metadata</h2>
             <input
               type="text"
               placeholder="Custom SEO Title"

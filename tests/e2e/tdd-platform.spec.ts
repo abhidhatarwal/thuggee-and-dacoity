@@ -239,8 +239,11 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
       await expect(page.getByRole("heading", { name: "Institutional Overview" })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Operational Actions" })).toBeVisible();
       await expect(page.getByText("System Connections")).toHaveCount(0);
-      await expect(page.getByText(acc.expectedPortal)).toBeVisible();
-      await expect(page.getByText(`Signed in as ${acc.expectedName} (${acc.expectedLabel})`)).toBeVisible();
+      await expect(page.getByText(/Signed in as/i)).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "+ New Article Draft" })).toHaveCount(0);
+      await expect(page.locator("header").getByText("Thuggee and Dacoity Department")).toBeVisible();
+      await expect(page.locator("header").getByText(acc.expectedName)).toBeVisible();
+      await expect(page.locator("header").getByText(acc.expectedPortal)).toBeVisible();
 
       const sidebarCount = await page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link").count();
       expect(sidebarCount).toBeLessThanOrEqual(9);
