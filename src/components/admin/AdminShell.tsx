@@ -165,10 +165,10 @@ export function AdminShell({
     roleVisibility.hiddenPages.some((href) => pathname?.startsWith(href));
 
   return (
-    <div className="admin-ui h-screen w-full overflow-hidden flex flex-col bg-[#EDE7DB] text-[#111111]">
+    <div className="admin-ui h-dvh w-full overflow-hidden flex flex-col bg-[#EDE7DB] text-[#111111]">
       {/* Fixed Top Institutional Header */}
-      <header className="shrink-0 z-30 flex items-center justify-between gap-4 border-b border-[#2C1E12] bg-[#E4DDD0] px-4 py-2.5 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
+      <header className="shrink-0 z-30 flex items-center justify-between gap-2 sm:gap-4 border-b border-[#2C1E12] bg-[#E4DDD0] px-3 py-2.5 sm:px-6">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
@@ -177,16 +177,16 @@ export function AdminShell({
           >
             <Menu className="h-5 w-5" />
           </button>
-          <Link href="/admin" className="min-w-0">
+          <Link href="/admin" className="min-w-0 truncate">
             <TddLogo variant="light" />
           </Link>
         </div>
 
-        <Link href="/admin/profile" className="shrink-0 text-right group">
-          <p className="text-xs sm:text-sm font-bold text-[#111111] leading-tight group-hover:underline">
+        <Link href="/admin/profile" className="shrink-0 max-w-[44%] sm:max-w-xs text-right group">
+          <p className="truncate text-[11px] sm:text-sm font-bold text-[#111111] leading-tight group-hover:underline">
             {user.fullName}
           </p>
-          <p className="mt-0.5 text-[10px] sm:text-[11px] font-bold tracking-wider text-[#4A3522] uppercase leading-tight">
+          <p className="mt-0.5 truncate text-[9px] sm:text-[11px] font-bold tracking-wider text-[#4A3522] uppercase leading-tight">
             {getRolePortalLabel(user.roleSlug)}
           </p>
         </Link>

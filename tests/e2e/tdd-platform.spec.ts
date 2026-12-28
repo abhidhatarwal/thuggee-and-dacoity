@@ -196,13 +196,29 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await expect(page.locator("header").getByRole("link", { name: "About TDD" }).first()).toBeVisible();
     await menuBtn.click();
 
-    for (const route of routes) {
-      await page.goto(route);
-      const overflow = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        clientWidth: document.documentElement.clientWidth,
-      }));
-      expect(overflow.scrollWidth, `Mobile overflow on ${route}`).toBeLessThanOrEqual(overflow.clientWidth);
+    for (const vp of [
+      { width: 360, height: 740 },
+      { width: 390, height: 844 },
+      { width: 768, height: 1024 },
+    ]) {
+      await page.setViewportSize(vp);
+      for (const route of routes) {
+        await page.goto(route);
+        const overflow = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+        }));
+        expect(overflow.scrollWidth, `${vp.width}x${vp.height} overflow on ${route}`).toBeLessThanOrEqual(
+          overflow.clientWidth
+        );
+      }
+
+      await page.goto("/");
+      const footerBox = await page.locator("footer").boundingBox();
+      expect(footerBox).not.toBeNull();
+      expect(footerBox!.x).toBeGreaterThanOrEqual(0);
+      expect(footerBox!.x + footerBox!.width).toBeLessThanOrEqual(vp.width + 1);
+      expect(footerBox!.height).toBeGreaterThan(80);
     }
 
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -512,6 +528,25 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await page.getByLabel("Password").fill("Meera-Personal-2026!");
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.locator("footer")).toHaveCount(0);
+
+    // Super Admin can use per-profile "Send Email Onboarding" cards and reset all non-Super-Admin profiles
+    await page.context().clearCookies();
+    await page.goto("/auth/login");
+    await page.getByLabel("Email Address").fill("superadmin@thetdd.online");
+    await page.getByLabel("Password").fill("TDD-SuperAdmin-2026!");
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page).toHaveURL(/\/admin/);
+    await page.goto("/admin/users");
+    await expect(page.getByRole("heading", { name: "Email Onboarding by Profile" })).toBeVisible();
+    await page.getByRole("button", { name: /Send Email Onboarding/i }).nth(3).click();
+    await expect(page.getByPlaceholder("Title / Designation")).not.toHaveValue("");
+
+    await page.getByRole("button", { name: /Reset Non-Super-Admin Profiles/i }).click();
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByRole("status")).toContainText(/Reset complete/i);
+    await expect(page.getByRole("link", { name: "TDD Super Administrator", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "TDD Chief Executive Officer" })).toHaveCount(0);
   });
 
   test("Security hardening: rejects SVG/spoofed uploads, blocks //evil.example redirect, blocks javascript: nav href, and escapes CSV formulas", async ({ page }) => {

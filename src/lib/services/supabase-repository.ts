@@ -2243,6 +2243,62 @@ export async function sbResetUserPasswordAdmin(
   return mapSupabaseProfileRow(data);
 }
 
+export async function sbResetAllOnboardingProfilesAdmin(
+  actor: UserProfile,
+  mode: "mark_pending" | "remove_non_super_admin"
+): Promise<number> {
+  if (!canResetCredentialsAndOnboard(actor.roleSlug)) {
+    throw new Error("Only Super Admin may reset onboarding profiles.");
+  }
+  const db = await getDbClient();
+  const admin = createSupabaseAdminClient();
+
+  const { data: nonSuper } = await db
+    .from("profiles")
+    .select("id, email, role_slug")
+    .neq("role_slug", "super_admin")
+    .neq("id", actor.id);
+
+  const targets = nonSuper ?? [];
+  if (mode === "remove_non_super_admin") {
+    for (const target of targets) {
+      await db.from("profiles").delete().eq("id", target.id);
+      if (admin) {
+        await admin.auth.admin.deleteUser(target.id).catch(() => null);
+      }
+    }
+  } else {
+    for (const target of targets) {
+      await db
+        .from("profiles")
+        .update({
+          onboarding_status: "pending",
+          onboarding_completed_at: null,
+          invited_at: null,
+          must_change_password: true,
+          phone_number: null,
+          alternate_phone: null,
+          location: null,
+          timezone: null,
+          qualifications: null,
+          expertise_areas: null,
+          bio: null,
+          linkedin_url: null,
+          website_url: null,
+          emergency_contact_name: null,
+          emergency_contact_phone: null,
+        })
+        .eq("id", target.id);
+    }
+  }
+
+  await logAudit(db, actor, "users.onboarding_reset", "profiles", actor.id, {
+    mode,
+    affectedCount: targets.length,
+  });
+  return targets.length;
+}
+
 export async function sbListAuditLogsAdmin(limit = 100): Promise<AuditLog[]> {
   const db = await getDbClient();
   const { data } = await db.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(limit);

@@ -2,10 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const CONSENT_KEY = "tdd_cookie_consent_v1";
 
 export function CookieConsentBanner() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -26,37 +28,34 @@ export function CookieConsentBanner() {
     setVisible(false);
   };
 
-  if (!visible) return null;
+  if (!visible || pathname?.startsWith("/admin")) return null;
 
   return (
     <div
       role="dialog"
       aria-label="Cookie preferences"
-      className="no-print fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-3xl border border-[#8A7359] bg-[#2C1E12] p-5 text-[#EDE7DB]"
+      className="no-print sticky bottom-0 z-50 w-full border-t border-[#8A7359] bg-[#2C1E12] px-4 py-3 text-[#EDE7DB] sm:px-6"
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="text-xs leading-relaxed text-[#DCD3C4]">
-          <p className="font-bold text-[#EDE7DB] uppercase tracking-wider">Privacy &amp; Cookie Notice</p>
-          <p className="mt-1">
-            TDD uses essential session cookies for security and optional aggregated analytics. Read our{" "}
-            <Link href="/privacy-policy" className="underline">
-              Privacy Policy
-            </Link>
-            .
-          </p>
+      <div className="mx-auto flex max-w-5xl flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="text-[11px] sm:text-xs leading-relaxed text-[#DCD3C4]">
+          <span className="font-bold text-[#EDE7DB] uppercase tracking-wider mr-2">Privacy &amp; Cookies:</span>
+          TDD uses essential cookies for security and optional aggregated analytics.{" "}
+          <Link href="/privacy-policy" className="underline hover:text-[#EDE7DB]">
+            Privacy Policy
+          </Link>
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2">
           <button
             type="button"
             onClick={() => accept("essential")}
-            className="border border-[#8A7359] px-3 py-2 text-xs font-bold text-[#EDE7DB] hover:bg-[#4A3522]"
+            className="border border-[#8A7359] px-3 py-1.5 text-xs font-bold text-[#EDE7DB] hover:bg-[#4A3522]"
           >
             Essential Only
           </button>
           <button
             type="button"
             onClick={() => accept("all")}
-            className="border border-[#EDE7DB] bg-[#EDE7DB] px-4 py-2 text-xs font-bold text-[#111111] hover:bg-[#DCD3C4]"
+            className="border border-[#EDE7DB] bg-[#EDE7DB] px-3.5 py-1.5 text-xs font-bold text-[#111111] hover:bg-[#DCD3C4]"
           >
             Accept All
           </button>

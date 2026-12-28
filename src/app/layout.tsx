@@ -107,7 +107,7 @@ export default async function RootLayout({
       lang="en"
       className={`${ebGaramond.variable} ${courierPrime.variable} ${specialElite.variable} ${ibmPlex.variable}`}
     >
-      <body className="min-h-screen flex flex-col bg-[#DCD3C4] text-[#111111]">
+      <body className="min-h-dvh flex flex-col bg-[#DCD3C4] text-[#111111] overflow-x-clip">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(orgSchema) }}

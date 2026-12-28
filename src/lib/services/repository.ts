@@ -1619,6 +1619,55 @@ export async function resetUserCredentialsBySuperAdmin(
   });
 }
 
+export async function resetAllOnboardingProfilesBySuperAdmin(
+  actor: UserProfile,
+  mode: "mark_pending" | "remove_non_super_admin"
+): Promise<number> {
+  if (!canResetCredentialsAndOnboard(actor.roleSlug)) {
+    throw new Error("Only Super Admin may reset onboarding profiles.");
+  }
+  if (isSupabaseConfigured()) {
+    return sb.sbResetAllOnboardingProfilesAdmin(actor, mode);
+  }
+  return mutateLocalStore((store) => {
+    const targets = store.users.filter((u) => u.roleSlug !== "super_admin" && u.id !== actor.id);
+    const affectedCount = targets.length;
+    if (mode === "remove_non_super_admin") {
+      store.users = store.users.filter((u) => u.roleSlug === "super_admin" || u.id === actor.id);
+    } else {
+      for (const u of targets) {
+        u.onboardingStatus = "pending";
+        u.onboardingCompletedAt = null;
+        u.invitedAt = null;
+        u.mustChangePassword = true;
+        u.phoneNumber = undefined;
+        u.alternatePhone = undefined;
+        u.location = undefined;
+        u.timezone = undefined;
+        u.qualifications = undefined;
+        u.expertiseAreas = undefined;
+        u.bio = undefined;
+        u.linkedinUrl = undefined;
+        u.websiteUrl = undefined;
+        u.emergencyContactName = undefined;
+        u.emergencyContactPhone = undefined;
+      }
+    }
+    store.auditLogs.unshift({
+      id: crypto.randomUUID(),
+      actorId: actor.id,
+      actorEmail: actor.email,
+      actorRole: actor.roleSlug,
+      action: "users.onboarding_reset",
+      resourceType: "profiles",
+      resourceId: actor.id,
+      metadata: { mode, affectedCount },
+      createdAt: new Date().toISOString(),
+    });
+    return affectedCount;
+  });
+}
+
 export async function listAuditLogsAdmin(limit = 100): Promise<AuditLog[]> {
   if (isSupabaseConfigured()) return sb.sbListAuditLogsAdmin(limit);
   return readLocalStore().auditLogs.slice(0, limit);

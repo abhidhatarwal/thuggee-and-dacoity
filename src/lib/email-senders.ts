@@ -11,6 +11,13 @@ export interface DepartmentSenderSpec {
 
 export const DEPARTMENT_SENDERS: DepartmentSenderSpec[] = [
   {
+    id: "superadmin",
+    email: "superadmin@thetdd.online",
+    displayName: "TDD Super Administrator",
+    department: "Platform Governance & Security",
+    allowedRoles: ["super_admin"],
+  },
+  {
     id: "ceo",
     email: "ceo@thetdd.online",
     displayName: "TDD Chief Executive Officer",

@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Copy, KeyRound, Mail, RefreshCw, Search } from "lucide-react";
+import { Check, Copy, KeyRound, Mail, RefreshCw, RotateCcw, Search, Send } from "lucide-react";
 import {
   ALL_PRIMARY_ROLES,
   canActorAssignRole,
@@ -11,7 +11,20 @@ import {
   getRoleDisplayName,
   normalizeRoleSlug,
 } from "@/lib/rbac";
-import type { OnboardingStatus, RoleSlug, UserProfile } from "@/lib/types";
+import type { OnboardingStatus, PrimaryRoleSlug, RoleSlug, UserProfile } from "@/lib/types";
+
+const ROLE_DEFAULT_METADATA: Record<PrimaryRoleSlug, { title: string; department: string }> = {
+  super_admin: { title: "Super Administrator", department: "Platform Governance & Security" },
+  ceo: { title: "Chief Executive Officer", department: "Founding Council · Director 1" },
+  coo: { title: "Chief Operating Officer", department: "Founding Council · Director 2" },
+  operations: { title: "Operations Chief", department: "Department of Operations & Governance" },
+  research: { title: "Research Chief", department: "Department of Research & OSINT" },
+  outreach: { title: "Outreach Chief", department: "Department of Outreach & Events" },
+  publications: { title: "Publications Chief", department: "Department of Editorial, Programmes & Publications" },
+  editor: { title: "Editor", department: "Editorial Desk" },
+  author: { title: "Author", department: "Research & Editorial Contributors" },
+  reader: { title: "Reader", department: "Public Reader Account" },
+};
 
 function generateClientPassword(): string {
   const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -35,6 +48,7 @@ function generateClientPassword(): string {
 
 export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; actorRole: RoleSlug }) {
   const router = useRouter();
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
   const isSuperAdmin = canResetCredentialsAndOnboard(actorRole);
   const assignableRoles = ALL_PRIMARY_ROLES.filter((r) => canActorAssignRole(actorRole, r));
   const canCreateAny = assignableRoles.length > 0;
@@ -48,7 +62,7 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [roleSlug, setRoleSlug] = useState<RoleSlug>(
-    assignableRoles.includes("author") ? "author" : (assignableRoles[0] ?? "author")
+    assignableRoles.includes("ceo") ? "ceo" : (assignableRoles[0] ?? "author")
   );
   const [title, setTitle] = useState("");
   const [department, setDepartment] = useState("");
@@ -58,12 +72,33 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
   const [includeTempPasswordInEmail, setIncludeTempPasswordInEmail] = useState(true);
 
   const [busy, setBusy] = useState(false);
+  const [confirmResetAll, setConfirmResetAll] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [issuedCredentials, setIssuedCredentials] = useState<{
     email: string;
     password: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+
+  const roleCounts = useMemo(() => {
+    const counts: Record<PrimaryRoleSlug, number> = {
+      super_admin: 0,
+      ceo: 0,
+      coo: 0,
+      operations: 0,
+      research: 0,
+      outreach: 0,
+      publications: 0,
+      editor: 0,
+      author: 0,
+      reader: 0,
+    };
+    for (const u of users) {
+      const key = normalizeRoleSlug(u.roleSlug);
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return counts;
+  }, [users]);
 
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -81,6 +116,18 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
       );
     });
   }, [users, searchQuery, roleFilter, statusFilter]);
+
+  const selectRoleForOnboarding = (targetRole: PrimaryRoleSlug) => {
+    const meta = ROLE_DEFAULT_METADATA[targetRole];
+    setRoleSlug(targetRole);
+    setTitle(meta.title);
+    setDepartment(meta.department);
+    setSendEmail(true);
+    setIncludeTempPasswordInEmail(true);
+    setMsg(null);
+    emailInputRef.current?.focus();
+    emailInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   const handleSaveOrOnboard = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,6 +189,71 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
       setDepartment("");
       setPhoneNumber("");
       setPassword("");
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendOnboardingToExistingUser = async (u: UserProfile) => {
+    setMsg(null);
+    setIssuedCredentials(null);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/users/onboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: u.email,
+          fullName: u.fullName,
+          roleSlug: normalizeRoleSlug(u.roleSlug),
+          title: u.title,
+          department: u.department,
+          phoneNumber: u.phoneNumber,
+          sendEmail: true,
+          includeTempPasswordInEmail: true,
+        }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        temporaryPassword?: string;
+        emailStatus?: string;
+      };
+      if (!res.ok) {
+        setMsg(data.error || "Unable to send onboarding email.");
+        return;
+      }
+      if (data.temporaryPassword) {
+        setIssuedCredentials({ email: u.email, password: data.temporaryPassword });
+      }
+      setMsg(
+        data.emailStatus === "sent"
+          ? `Onboarding email dispatched to ${u.email}.`
+          : `Onboarding invitation recorded for ${u.email}.`
+      );
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResetAllOnboarding = async () => {
+    setMsg(null);
+    setIssuedCredentials(null);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/users/reset-onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "remove_non_super_admin" }),
+      });
+      const data = (await res.json()) as { error?: string; affectedCount?: number };
+      if (!res.ok) {
+        setMsg(data.error || "Unable to reset onboarding profiles.");
+        return;
+      }
+      setConfirmResetAll(false);
+      setMsg(`Reset complete. Removed ${data.affectedCount ?? 0} non-Super-Admin profile(s).`);
       router.refresh();
     } finally {
       setBusy(false);
@@ -233,8 +345,41 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
 
   return (
     <div className="space-y-6 text-[#111111]">
-      <div className="border-b border-[#2C1E12] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2C1E12] pb-4">
         <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Users &amp; Permissions</h1>
+
+        {isSuperAdmin && (
+          <div className="flex flex-wrap items-center gap-2">
+            {!confirmResetAll ? (
+              <button
+                type="button"
+                onClick={() => setConfirmResetAll(true)}
+                className="inline-flex items-center gap-1.5 border border-[#7A1F1F] bg-[#EDE7DB] px-3 py-1.5 text-[11px] font-bold text-[#4A1212] uppercase hover:bg-[#F2DFDB]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Reset Non-Super-Admin Profiles
+              </button>
+            ) : (
+              <div className="flex items-center gap-2 border border-[#7A1F1F] bg-[#F2DFDB] px-3 py-1.5 text-xs">
+                <span className="font-bold text-[#4A1212]">Keep Super Admin only?</span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleResetAllOnboarding()}
+                  className="border border-[#7A1F1F] bg-[#7A1F1F] px-2.5 py-0.5 text-[11px] font-bold text-[#EDE7DB] uppercase"
+                >
+                  Confirm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmResetAll(false)}
+                  className="border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-0.5 text-[11px] font-bold uppercase"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Issued Credentials Banner */}
@@ -253,13 +398,47 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
               {copied ? "Copied" : "Copy"}
             </button>
           </div>
-          <p>
+          <p className="break-all">
             <strong>Email:</strong> {issuedCredentials.email} · <strong>Password:</strong>{" "}
             <code className="border border-[#4A3522] bg-[#E4DDD0] px-2 py-0.5 font-mono font-bold">
               {issuedCredentials.password}
             </code>
           </p>
         </div>
+      )}
+
+      {/* Per-Profile Email Onboarding Slots (Super Admin) */}
+      {isSuperAdmin && (
+        <section className="border border-[#4A3522] bg-[#E4DDD0] p-4 sm:p-5 space-y-3">
+          <h2 className="border-b border-[#2C1E12] pb-2 text-sm font-bold tracking-wider text-[#111111] uppercase">
+            Email Onboarding by Profile
+          </h2>
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+            {ALL_PRIMARY_ROLES.map((r) => {
+              const count = roleCounts[r] ?? 0;
+              return (
+                <div
+                  key={r}
+                  className="flex flex-col justify-between gap-2 border border-[#4A3522]/70 bg-[#EDE7DB] p-3 text-xs"
+                >
+                  <div>
+                    <p className="font-bold text-[#111111] uppercase">{getRoleDisplayName(r)}</p>
+                    <p className="mt-0.5 text-[11px] text-[#4A3522]">
+                      {count === 0 ? "Pending onboarding" : `${count} active`}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => selectRoleForOnboarding(r)}
+                    className="inline-flex w-full items-center justify-center gap-1 border border-[#2C1E12] bg-[#E4DDD0] px-2.5 py-1.5 text-[10px] font-bold uppercase text-[#111111] hover:bg-[#2C1E12] hover:text-[#EDE7DB]"
+                  >
+                    <Mail className="h-3 w-3" /> Send Email Onboarding
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {/* Super Admin Onboarding / Operations User Form */}
@@ -271,6 +450,7 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <input
+              ref={emailInputRef}
               required
               type="email"
               placeholder="Email *"
@@ -325,13 +505,13 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
                 placeholder={isSuperAdmin ? "Temporary Password (blank = auto-generate)" : "Initial Password (10+ chars)"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="flex-1 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-mono"
+                className="flex-1 min-w-0 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-mono"
               />
               {isSuperAdmin && (
                 <button
                   type="button"
                   onClick={() => setPassword(generateClientPassword())}
-                  className="inline-flex items-center gap-1 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-[11px] font-bold uppercase hover:bg-[#DCD3C4]"
+                  className="inline-flex shrink-0 items-center gap-1 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-[11px] font-bold uppercase hover:bg-[#DCD3C4]"
                 >
                   <RefreshCw className="h-3 w-3" /> Generate
                 </button>
@@ -475,13 +655,23 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
                   </Link>
 
                   {isSuperAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => void quickResetCredentials(u)}
-                      className="inline-flex items-center gap-1 border border-[#2C1E12] bg-[#EDE7DB] px-2.5 py-1 text-[11px] font-bold text-[#111111] uppercase hover:bg-[#2C1E12] hover:text-[#EDE7DB]"
-                    >
-                      <KeyRound className="h-3 w-3" /> Reset Password
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void sendOnboardingToExistingUser(u)}
+                        className="inline-flex items-center gap-1 border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-1 text-[11px] font-bold text-[#111111] uppercase hover:bg-[#DCD3C4]"
+                      >
+                        <Send className="h-3 w-3" /> Send Onboarding
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void quickResetCredentials(u)}
+                        className="inline-flex items-center gap-1 border border-[#2C1E12] bg-[#EDE7DB] px-2.5 py-1 text-[11px] font-bold text-[#111111] uppercase hover:bg-[#2C1E12] hover:text-[#EDE7DB]"
+                      >
+                        <KeyRound className="h-3 w-3" /> Reset Password
+                      </button>
+                    </>
                   )}
 
                   {canManageRow ? (

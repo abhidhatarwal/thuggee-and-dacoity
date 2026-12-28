@@ -22,7 +22,7 @@ Open `http://localhost:3000`.
 
 ### Verification & Testing Accounts by Role
 
-In **Production / Supabase Mode**, initial confirmed accounts for all ten RBAC profiles are seeded in Supabase Auth (`auth.users` & `public.profiles`) on `nuexzzesbyxkiwuzdthq`:
+In **Production / Supabase Mode** (`nuexzzesbyxkiwuzdthq`), only the **Super Admin** (`superadmin@thetdd.online`) account is pre-active. All other role profiles are provisioned and sent email onboarding invitations directly from `/admin/users` (**Email Onboarding by Profile** / **Onboard & Issue Credentials**). Local development & automated test fixtures include sample accounts for all 10 RBAC profiles:
 
 | Role (`role_slug`) | Institutional Email | Password Management | Portal / Scoped Access |
 | --- | --- | --- | --- |
