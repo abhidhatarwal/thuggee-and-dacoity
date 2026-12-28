@@ -347,6 +347,14 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await expect(page.getByRole("heading", { name: /Founding Council/i })).toBeVisible();
     await expect(page.getByText("Department of Strategic Research")).toBeVisible();
     await expect(page.getByText("Department of Operations, Governance & Technology")).toBeVisible();
+
+    // Expand per-department role explanation dropdown and test Expand All toggle
+    await page.getByRole("button", { name: /Explain Roles in Strategic Research/i }).click();
+    await expect(page.getByText("Defines quarterly research priorities with Director 1")).toBeVisible();
+    await expect(page.getByText("Reports to: Co-Founder / Director 1").first()).toBeVisible();
+
+    await page.getByRole("button", { name: "Expand All Role Details" }).click();
+    await expect(page.getByRole("button", { name: "Collapse All Role Details" })).toBeVisible();
   });
 
   test("Security hardening: rejects SVG/spoofed uploads, blocks //evil.example redirect, blocks javascript: nav href, and escapes CSV formulas", async ({ page }) => {
