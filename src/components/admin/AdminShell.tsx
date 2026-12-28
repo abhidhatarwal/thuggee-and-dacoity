@@ -157,14 +157,14 @@ export function AdminShell({
     roleVisibility.hiddenPages.some((href) => pathname?.startsWith(href));
 
   return (
-    <div className="admin-ui min-h-screen flex bg-[#EDE7DB] text-[#111111]">
+    <div className="admin-ui h-screen w-full overflow-hidden flex bg-[#EDE7DB] text-[#111111]">
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 flex-col bg-[#E4DDD0] text-[#111111] border-r border-[#2C1E12] transition-transform lg:static lg:flex lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 h-full w-64 shrink-0 flex-col bg-[#E4DDD0] text-[#111111] border-r border-[#2C1E12] transition-transform lg:static lg:flex lg:translate-x-0 ${
           sidebarOpen ? "flex translate-x-0" : "hidden -translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-[#4A3522]/45 px-4 py-4">
+        <div className="shrink-0 flex items-center justify-between border-b border-[#4A3522]/45 px-4 py-4">
           <Link href="/admin">
             <TddLogo variant="light" compact />
           </Link>
@@ -173,14 +173,14 @@ export function AdminShell({
           </button>
         </div>
 
-        <div className="border-b border-[#4A3522]/45 px-4 py-3 text-xs">
+        <div className="shrink-0 border-b border-[#4A3522]/45 px-4 py-3 text-xs">
           <p className="font-bold text-[#111111] truncate">{user.fullName}</p>
           <p className="font-label-meta mt-0.5 text-[10px] font-bold tracking-widest text-[#4A3522] uppercase">
             {getRoleDisplayName(user.roleSlug)}
           </p>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1" aria-label="Admin Modules">
+        <nav className="flex-1 overflow-y-auto px-2.5 py-2.5 space-y-0.5" aria-label="Admin Modules">
           {visibleWorkspaces.map((ws) => {
             const Icon = ws.icon;
             const landingHref = ws.visibleTabs[0]?.href ?? "/admin";
@@ -203,7 +203,7 @@ export function AdminShell({
           })}
         </nav>
 
-        <div className="border-t border-[#4A3522]/45 p-3 space-y-2">
+        <div className="shrink-0 mt-auto border-t border-[#4A3522]/45 p-3 space-y-2">
           <Link
             href="/"
             className="flex items-center justify-center gap-1.5 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-bold text-[#111111] hover:bg-[#2C1E12] hover:text-[#EDE7DB]"
@@ -217,8 +217,8 @@ export function AdminShell({
       </aside>
 
       {/* Main Column */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C1E12] bg-[#EDE7DB] px-4 py-3 sm:px-6">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        <header className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-[#2C1E12] bg-[#EDE7DB] px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -237,7 +237,7 @@ export function AdminShell({
           </span>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           {!isRouteHidden && activeWorkspace && activeWorkspace.visibleTabs.length > 1 && (
             <nav
               aria-label="Workspace Sections"

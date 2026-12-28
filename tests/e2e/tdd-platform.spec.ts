@@ -313,7 +313,7 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await expect(page.getByRole("heading", { name: /Events/i })).toBeVisible();
     await page.goto("/admin/enquiries");
     await expect(page.getByText("Academic Collaboration Inquiry")).toBeVisible();
-    await expect(page.getByText(/Outreach & Events Desk \(outreach@thetdd\.org\)/)).toBeVisible();
+    await expect(page.getByText(/Outreach & Events Desk \(outreach@thetdd\.online\)/)).toBeVisible();
     await page.getByRole("link", { name: /Reply via Email Dispatch/i }).first().click();
     await expect(page).toHaveURL(/\/admin\/email/);
     await expect(page.getByLabel(/Subject/i)).toHaveValue("Re: Academic Collaboration Inquiry");
@@ -338,11 +338,11 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await expect(page.getByRole("heading", { name: "Department Email Dispatch", exact: true })).toBeVisible();
     const senderOptions = await page.locator("#from-dept-email option").allInnerTexts();
     expect(senderOptions).toHaveLength(1);
-    expect(senderOptions[0]).toContain("research@thetdd.org");
+    expect(senderOptions[0]).toContain("research@thetdd.online");
 
     const spoofSenderRes = await page.request.post("/api/admin/email", {
       data: {
-        fromEmail: "ceo@thetdd.org",
+        fromEmail: "ceo@thetdd.online",
         recipients: ["external@example.com"],
         subject: "Unauthorized Sender Test",
         bodyText: "Attempting to spoof CEO email.",
@@ -350,7 +350,9 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     });
     expect(spoofSenderRes.status()).toBe(403);
 
-    await page.getByRole("button", { name: "Research Collaboration" }).click();
+    await page.getByLabel(/Select Email Template/i).selectOption("staff-onboarding");
+    await expect(page.getByLabel(/Subject/i)).toHaveValue("Welcome & Onboarding — Thuggee and Dacoity Department (TDD)");
+    await page.getByLabel(/Select Email Template/i).selectOption("research-collab");
     await expect(page.getByLabel(/Subject/i)).toHaveValue("Invitation: Research Collaboration — TDD");
 
     await page.getByLabel(/To \(Internal or External Emails\)/i).fill("guest-fellow@example.org");

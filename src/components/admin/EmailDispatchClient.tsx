@@ -4,7 +4,11 @@ import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, Eye, History, Users, X } from "lucide-react";
 import type { DepartmentSenderSpec } from "@/lib/email-senders";
-import { OFFICIAL_EMAIL_TEMPLATES, type OfficialEmailTemplate } from "@/lib/email-templates-catalog";
+import {
+  EMAIL_TEMPLATE_CATEGORIES,
+  OFFICIAL_EMAIL_TEMPLATES,
+  type OfficialEmailTemplate,
+} from "@/lib/email-templates-catalog";
 import type { ResendDomainStatus } from "@/lib/services/email";
 import type { EmailDispatchRecord } from "@/lib/types";
 import { formatInstitutionalDate } from "@/lib/utils";
@@ -186,30 +190,46 @@ export function EmailDispatchClient({
         )}
       </div>
 
-      {/* Clean Template Strip */}
+      {/* Clean Template Dropdown */}
       <div className="border border-[#4A3522] bg-[#E4DDD0] p-4">
-        <span className="mb-2.5 block text-[11px] font-bold tracking-wider text-[#2C1E12] uppercase">
-          Templates
-        </span>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Email templates">
-          {OFFICIAL_EMAIL_TEMPLATES.map((tpl) => {
-            const active = activeTemplateId === tpl.id;
-            return (
-              <button
-                key={tpl.id}
-                type="button"
-                onClick={() => applyTemplate(tpl)}
-                className={`border px-3 py-1.5 text-[11px] font-bold uppercase transition-colors ${
-                  active
-                    ? "border-[#2C1E12] bg-[#2C1E12] text-[#EDE7DB]"
-                    : "border-[#4A3522]/60 bg-[#EDE7DB] text-[#111111] hover:bg-[#DCD3C4]"
-                }`}
-              >
-                {tpl.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <label
+            htmlFor="email-template-select"
+            className="text-[11px] font-bold tracking-wider text-[#2C1E12] uppercase shrink-0"
+          >
+            Select Email Template
+          </label>
+          <select
+            id="email-template-select"
+            value={activeTemplateId}
+            onChange={(e) => {
+              const picked = OFFICIAL_EMAIL_TEMPLATES.find((t) => t.id === e.target.value);
+              if (picked) {
+                applyTemplate(picked);
+              } else {
+                setActiveTemplateId(e.target.value);
+              }
+            }}
+            className="w-full sm:max-w-md border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-semibold text-[#111111]"
+          >
+            {activeTemplateId === "custom" && <option value="custom">Custom / Pre-filled Correspondence</option>}
+            {EMAIL_TEMPLATE_CATEGORIES.map((category) => (
+              <optgroup key={category} label={category}>
+                {OFFICIAL_EMAIL_TEMPLATES.filter((tpl) => tpl.category === category).map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    {tpl.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
         </div>
+        {(() => {
+          const activeTpl = OFFICIAL_EMAIL_TEMPLATES.find((t) => t.id === activeTemplateId);
+          return activeTpl ? (
+            <p className="mt-2 text-[11px] text-[#4A3522]">{activeTpl.description}</p>
+          ) : null;
+        })()}
       </div>
 
       {/* Clean 2-Column Workspace: Composer (Left) + Preview/Sent Log (Right) */}

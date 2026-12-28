@@ -181,27 +181,27 @@ describe("Security, RBAC & Editorial Workflow", () => {
 
   it("restricts department email senders per role and parses recipient lists cleanly", () => {
     expect(getAllowedDepartmentSenders("ceo").length).toBeGreaterThanOrEqual(8);
-    expect(findAuthorizedSender("research", "research@thetdd.org")?.email).toBe("research@thetdd.org");
-    expect(findAuthorizedSender("research", "ceo@thetdd.org")).toBeNull();
-    expect(findAuthorizedSender("outreach", "outreach@thetdd.org")?.email).toBe("outreach@thetdd.org");
-    expect(findAuthorizedSender("outreach", "media@thetdd.org")?.email).toBe("media@thetdd.org");
-    expect(findAuthorizedSender("publications", "publication@thetdd.org")?.email).toBe("publication@thetdd.org");
+    expect(findAuthorizedSender("research", "research@thetdd.online")?.email).toBe("research@thetdd.online");
+    expect(findAuthorizedSender("research", "ceo@thetdd.online")).toBeNull();
+    expect(findAuthorizedSender("outreach", "outreach@thetdd.online")?.email).toBe("outreach@thetdd.online");
+    expect(findAuthorizedSender("outreach", "media@thetdd.online")?.email).toBe("media@thetdd.online");
+    expect(findAuthorizedSender("publications", "publication@thetdd.online")?.email).toBe("publication@thetdd.online");
     expect(getAllowedDepartmentSenders("author")).toEqual([]);
     expect(getAllowedDepartmentSenders("reader")).toEqual([]);
 
     const parsed = parseEmailRecipientList([
-      "ceo@thetdd.org",
-      "external@example.edu, partner@org.in\nCEO@THETDD.ORG",
+      "ceo@thetdd.online",
+      "external@example.edu, partner@org.in\nCEO@THETDD.ONLINE",
       "not-an-email",
     ]);
-    expect(parsed.valid).toEqual(["ceo@thetdd.org", "external@example.edu", "partner@org.in"]);
+    expect(parsed.valid).toEqual(["ceo@thetdd.online", "external@example.edu", "partner@org.in"]);
     expect(parsed.invalid).toEqual(["not-an-email"]);
 
     // Smart contact category desk routing
-    expect(getContactNotificationRecipient("Media Enquiries")).toBe("media@thetdd.org");
-    expect(getContactNotificationRecipient("Guest Contributions")).toBe("publication@thetdd.org");
-    expect(getContactNotificationRecipient("Internship Applications")).toBe("operations@thetdd.org");
-    expect(getContactNotificationRecipient("Research Collaboration")).toBe("research@thetdd.org");
-    expect(getContactNotificationRecipient("General Enquiries")).toBe("outreach@thetdd.org");
+    expect(getContactNotificationRecipient("Media Enquiries")).toBe("media@thetdd.online");
+    expect(getContactNotificationRecipient("Guest Contributions")).toBe("publication@thetdd.online");
+    expect(getContactNotificationRecipient("Internship Applications")).toBe("operations@thetdd.online");
+    expect(getContactNotificationRecipient("Research Collaboration")).toBe("research@thetdd.online");
+    expect(getContactNotificationRecipient("General Enquiries")).toBe("outreach@thetdd.online");
   });
 });
