@@ -1349,6 +1349,7 @@ export async function createOrUpdateStaffUser(
   input: {
     id?: string;
     email: string;
+    personalEmail?: string;
     fullName: string;
     roleSlug: RoleSlug;
     title?: string;
@@ -1379,6 +1380,7 @@ export async function createOrUpdateStaffUser(
         throw new Error("Only Super Admin may reset another user's password.");
       }
       existing.fullName = input.fullName;
+      if (input.personalEmail !== undefined) existing.personalEmail = input.personalEmail || undefined;
       existing.roleSlug = input.roleSlug;
       existing.title = input.title;
       if (input.department !== undefined) existing.department = input.department;
@@ -1407,6 +1409,7 @@ export async function createOrUpdateStaffUser(
     const newUser = {
       id: crypto.randomUUID(),
       email: cleanEmail,
+      personalEmail: input.personalEmail || undefined,
       fullName: input.fullName,
       roleSlug: input.roleSlug,
       title: input.title,
@@ -1442,6 +1445,7 @@ export async function updateOwnProfile(
   actor: UserProfile,
   input: {
     fullName: string;
+    personalEmail?: string;
     title?: string;
     department?: string;
     phoneNumber?: string;
@@ -1465,6 +1469,7 @@ export async function updateOwnProfile(
     const user = store.users.find((u) => u.id === actor.id);
     if (!user) throw new Error("User profile not found.");
     user.fullName = input.fullName;
+    user.personalEmail = input.personalEmail || undefined;
     user.title = input.title || undefined;
     user.department = input.department || undefined;
     user.phoneNumber = input.phoneNumber || undefined;
@@ -1511,6 +1516,7 @@ export async function updateUserProfileAdmin(
   targetId: string,
   input: {
     fullName: string;
+    personalEmail?: string;
     roleSlug?: RoleSlug;
     title?: string;
     department?: string;
@@ -1542,6 +1548,7 @@ export async function updateUserProfileAdmin(
       throw new Error("Insufficient permission to assign this role.");
     }
     user.fullName = input.fullName;
+    user.personalEmail = input.personalEmail || undefined;
     if (input.roleSlug !== undefined) user.roleSlug = input.roleSlug;
     user.title = input.title || undefined;
     user.department = input.department || undefined;

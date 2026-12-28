@@ -1984,6 +1984,7 @@ export async function sbCreateOrUpdateStaffUser(
   input: {
     id?: string;
     email: string;
+    personalEmail?: string;
     fullName: string;
     roleSlug: RoleSlug;
     title?: string;
@@ -2050,6 +2051,7 @@ export async function sbCreateOrUpdateStaffUser(
     is_active: input.isActive,
     email_verified: true,
   };
+  if (input.personalEmail !== undefined) upsertPayload.personal_email = input.personalEmail || null;
   if (input.department !== undefined) upsertPayload.department = input.department || null;
   if (input.phoneNumber !== undefined) upsertPayload.phone_number = input.phoneNumber || null;
   if (input.onboardingStatus !== undefined) upsertPayload.onboarding_status = input.onboardingStatus;
@@ -2073,6 +2075,7 @@ export async function sbUpdateOwnProfile(
   actor: UserProfile,
   input: {
     fullName: string;
+    personalEmail?: string;
     title?: string;
     department?: string;
     phoneNumber?: string;
@@ -2108,6 +2111,7 @@ export async function sbUpdateOwnProfile(
 
   const updatePayload: Record<string, unknown> = {
     full_name: input.fullName,
+    personal_email: input.personalEmail || null,
     title: input.title || null,
     department: input.department || null,
     phone_number: input.phoneNumber || null,
@@ -2146,6 +2150,7 @@ export async function sbUpdateUserProfileAdmin(
   targetId: string,
   input: {
     fullName: string;
+    personalEmail?: string;
     roleSlug?: RoleSlug;
     title?: string;
     department?: string;
@@ -2179,6 +2184,7 @@ export async function sbUpdateUserProfileAdmin(
 
   const updatePayload: Record<string, unknown> = {
     full_name: input.fullName,
+    personal_email: input.personalEmail || null,
     title: input.title || null,
     department: input.department || null,
     phone_number: input.phoneNumber || null,

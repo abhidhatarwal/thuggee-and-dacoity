@@ -29,6 +29,7 @@ export function ProfileFormClient({
   const isSelf = mode === "self";
 
   const [fullName, setFullName] = useState(profile.fullName);
+  const [personalEmail, setPersonalEmail] = useState(profile.personalEmail ?? "");
   const [roleSlug, setRoleSlug] = useState<RoleSlug>(normalizeRoleSlug(profile.roleSlug));
   const [title, setTitle] = useState(profile.title ?? "");
   const [department, setDepartment] = useState(profile.department ?? "");
@@ -86,6 +87,7 @@ export function ProfileFormClient({
       const payload = isSelf
         ? {
             fullName,
+            personalEmail,
             title,
             department,
             phoneNumber,
@@ -105,6 +107,7 @@ export function ProfileFormClient({
           }
         : {
             fullName,
+            personalEmail,
             roleSlug,
             title,
             department,
@@ -201,8 +204,9 @@ export function ProfileFormClient({
       const res = await fetch("/api/admin/users/onboard", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+          body: JSON.stringify({
           email: profile.email,
+          personalEmail: personalEmail || undefined,
           fullName,
           roleSlug,
           title,
@@ -360,7 +364,7 @@ export function ProfileFormClient({
                   checked={sendResetEmail}
                   onChange={(e) => setSendResetEmail(e.target.checked)}
                 />
-                Email credentials to {profile.email}
+                Email credentials to {personalEmail || profile.email}
               </label>
               <label className="flex items-center gap-2">
                 <input
@@ -398,11 +402,24 @@ export function ProfileFormClient({
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 text-xs">
             <div>
-              <label className="block font-bold uppercase text-[#111111]">Email</label>
+              <label className="block font-bold uppercase text-[#111111]">Official Login Email</label>
               <input
                 disabled
                 value={profile.email}
                 className="mt-1 w-full border border-[#4A3522]/50 bg-[#DCD3C4] px-3 py-2 text-xs text-[#2C1E12]"
+              />
+            </div>
+            <div>
+              <label htmlFor="prof-personal-email" className="block font-bold uppercase text-[#111111]">
+                Personal Email
+              </label>
+              <input
+                id="prof-personal-email"
+                type="email"
+                disabled={disabled}
+                value={personalEmail}
+                onChange={(e) => setPersonalEmail(e.target.value)}
+                className="mt-1 w-full border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
               />
             </div>
             <div>

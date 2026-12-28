@@ -8,6 +8,7 @@ import {
   ALL_PRIMARY_ROLES,
   canActorAssignRole,
   canResetCredentialsAndOnboard,
+  getDefaultDesignationEmail,
   getRoleDisplayName,
   normalizeRoleSlug,
 } from "@/lib/rbac";
@@ -48,10 +49,14 @@ function generateClientPassword(): string {
 
 export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; actorRole: RoleSlug }) {
   const router = useRouter();
-  const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const personalEmailInputRef = useRef<HTMLInputElement | null>(null);
   const isSuperAdmin = canResetCredentialsAndOnboard(actorRole);
   const assignableRoles = ALL_PRIMARY_ROLES.filter((r) => canActorAssignRole(actorRole, r));
   const canCreateAny = assignableRoles.length > 0;
+
+  const initialRole: PrimaryRoleSlug = assignableRoles.includes("ceo")
+    ? "ceo"
+    : (assignableRoles[0] ?? "author");
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -59,13 +64,18 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   // Onboarding / Create User Form
-  const [email, setEmail] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [roleSlug, setRoleSlug] = useState<RoleSlug>(
-    assignableRoles.includes("ceo") ? "ceo" : (assignableRoles[0] ?? "author")
+  const [personalEmail, setPersonalEmail] = useState("");
+  const [email, setEmail] = useState(
+    isSuperAdmin ? getDefaultDesignationEmail(initialRole) : ""
   );
-  const [title, setTitle] = useState("");
-  const [department, setDepartment] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [roleSlug, setRoleSlug] = useState<RoleSlug>(initialRole);
+  const [title, setTitle] = useState(
+    isSuperAdmin ? ROLE_DEFAULT_METADATA[initialRole].title : ""
+  );
+  const [department, setDepartment] = useState(
+    isSuperAdmin ? ROLE_DEFAULT_METADATA[initialRole].department : ""
+  );
   const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
   const [sendEmail, setSendEmail] = useState(true);
@@ -75,7 +85,8 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
   const [confirmResetAll, setConfirmResetAll] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [issuedCredentials, setIssuedCredentials] = useState<{
-    email: string;
+    loginEmail: string;
+    deliveredTo: string;
     password: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -111,22 +122,28 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
       return (
         u.fullName.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
+        (u.personalEmail ?? "").toLowerCase().includes(q) ||
         (u.department ?? "").toLowerCase().includes(q) ||
         (u.phoneNumber ?? "").toLowerCase().includes(q)
       );
     });
   }, [users, searchQuery, roleFilter, statusFilter]);
 
-  const selectRoleForOnboarding = (targetRole: PrimaryRoleSlug) => {
+  const applyRoleDefaults = (targetRole: PrimaryRoleSlug) => {
     const meta = ROLE_DEFAULT_METADATA[targetRole];
     setRoleSlug(targetRole);
+    setEmail(getDefaultDesignationEmail(targetRole));
     setTitle(meta.title);
     setDepartment(meta.department);
+  };
+
+  const selectRoleForOnboarding = (targetRole: PrimaryRoleSlug) => {
+    applyRoleDefaults(targetRole);
     setSendEmail(true);
     setIncludeTempPasswordInEmail(true);
     setMsg(null);
-    emailInputRef.current?.focus();
-    emailInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    personalEmailInputRef.current?.focus();
+    personalEmailInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   const handleSaveOrOnboard = async (e: React.FormEvent) => {
@@ -140,7 +157,8 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            email,
+            email: email || undefined,
+            personalEmail: personalEmail || undefined,
             fullName,
             roleSlug,
             title,
@@ -154,6 +172,7 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
         const data = (await res.json()) as {
           error?: string;
           temporaryPassword?: string;
+          deliveredTo?: string;
           emailStatus?: string;
           user?: UserProfile;
         };
@@ -162,12 +181,16 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
           return;
         }
         if (data.temporaryPassword) {
-          setIssuedCredentials({ email: data.user.email, password: data.temporaryPassword });
+          setIssuedCredentials({
+            loginEmail: data.user.email,
+            deliveredTo: data.deliveredTo || data.user.email,
+            password: data.temporaryPassword,
+          });
         }
         setMsg(
           data.emailStatus === "sent"
-            ? `Onboarded ${data.user.fullName} and sent credentials by email.`
-            : `Onboarded ${data.user.fullName} and generated temporary credentials.`
+            ? `Onboarded ${data.user.fullName} (${data.user.email}) and sent credentials to ${data.deliveredTo || data.user.email}.`
+            : `Onboarded ${data.user.fullName} (${data.user.email}) and generated temporary credentials.`
         );
       } else {
         const res = await fetch("/api/admin/users", {
@@ -183,10 +206,8 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
         setMsg("User account saved.");
       }
 
-      setEmail("");
+      setPersonalEmail("");
       setFullName("");
-      setTitle("");
-      setDepartment("");
       setPhoneNumber("");
       setPassword("");
       router.refresh();
@@ -205,6 +226,7 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: u.email,
+          personalEmail: u.personalEmail,
           fullName: u.fullName,
           roleSlug: normalizeRoleSlug(u.roleSlug),
           title: u.title,
@@ -217,6 +239,7 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
       const data = (await res.json()) as {
         error?: string;
         temporaryPassword?: string;
+        deliveredTo?: string;
         emailStatus?: string;
       };
       if (!res.ok) {
@@ -224,11 +247,15 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
         return;
       }
       if (data.temporaryPassword) {
-        setIssuedCredentials({ email: u.email, password: data.temporaryPassword });
+        setIssuedCredentials({
+          loginEmail: u.email,
+          deliveredTo: data.deliveredTo || u.personalEmail || u.email,
+          password: data.temporaryPassword,
+        });
       }
       setMsg(
         data.emailStatus === "sent"
-          ? `Onboarding email dispatched to ${u.email}.`
+          ? `Onboarding email dispatched to ${data.deliveredTo || u.personalEmail || u.email}.`
           : `Onboarding invitation recorded for ${u.email}.`
       );
       router.refresh();
@@ -314,17 +341,26 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sendEmail: true, requirePasswordChange: true }),
     });
-    const data = (await res.json()) as { error?: string; temporaryPassword?: string; emailStatus?: string };
+    const data = (await res.json()) as {
+      error?: string;
+      temporaryPassword?: string;
+      deliveredTo?: string;
+      emailStatus?: string;
+    };
     if (!res.ok) {
       setMsg(data.error || "Unable to reset credentials.");
       return;
     }
     if (data.temporaryPassword) {
-      setIssuedCredentials({ email: u.email, password: data.temporaryPassword });
+      setIssuedCredentials({
+        loginEmail: u.email,
+        deliveredTo: data.deliveredTo || u.personalEmail || u.email,
+        password: data.temporaryPassword,
+      });
     }
     setMsg(
       data.emailStatus === "sent"
-        ? `Credentials reset and emailed to ${u.email}.`
+        ? `Credentials reset for ${u.email} and emailed to ${data.deliveredTo || u.personalEmail || u.email}.`
         : `Temporary password generated for ${u.email}.`
     );
     router.refresh();
@@ -334,7 +370,7 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
     if (!issuedCredentials) return;
     try {
       await navigator.clipboard.writeText(
-        `Email: ${issuedCredentials.email}\nPassword: ${issuedCredentials.password}`
+        `Login Email: ${issuedCredentials.loginEmail}\nPassword: ${issuedCredentials.password}`
       );
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -399,10 +435,13 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
             </button>
           </div>
           <p className="break-all">
-            <strong>Email:</strong> {issuedCredentials.email} · <strong>Password:</strong>{" "}
+            <strong>Login Email:</strong> {issuedCredentials.loginEmail} · <strong>Password:</strong>{" "}
             <code className="border border-[#4A3522] bg-[#E4DDD0] px-2 py-0.5 font-mono font-bold">
               {issuedCredentials.password}
             </code>
+            {issuedCredentials.deliveredTo !== issuedCredentials.loginEmail && (
+              <> · <strong>Onboarding Sent To:</strong> {issuedCredentials.deliveredTo}</>
+            )}
           </p>
         </div>
       )}
@@ -423,7 +462,8 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
                 >
                   <div>
                     <p className="font-bold text-[#111111] uppercase">{getRoleDisplayName(r)}</p>
-                    <p className="mt-0.5 text-[11px] text-[#4A3522]">
+                    <p className="mt-0.5 text-[10px] text-[#4A3522] truncate">{getDefaultDesignationEmail(r)}</p>
+                    <p className="mt-0.5 text-[11px] text-[#2C1E12]">
                       {count === 0 ? "Pending onboarding" : `${count} active`}
                     </p>
                   </div>
@@ -449,14 +489,24 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
           </h2>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {isSuperAdmin && (
+              <input
+                ref={personalEmailInputRef}
+                required
+                type="email"
+                placeholder="Personal Email (Send Onboarding To) *"
+                value={personalEmail}
+                onChange={(e) => setPersonalEmail(e.target.value)}
+                className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
+              />
+            )}
             <input
-              ref={emailInputRef}
               required
               type="email"
-              placeholder="Email *"
+              placeholder={isSuperAdmin ? "Official Login Email (@thetdd.online) *" : "Email *"}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
+              className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-semibold"
             />
             <input
               required
@@ -466,8 +516,15 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
               className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
             />
             <select
-              value={roleSlug}
-              onChange={(e) => setRoleSlug(e.target.value as RoleSlug)}
+              value={normalizeRoleSlug(roleSlug)}
+              onChange={(e) => {
+                const next = e.target.value as PrimaryRoleSlug;
+                if (isSuperAdmin) {
+                  applyRoleDefaults(next);
+                } else {
+                  setRoleSlug(next);
+                }
+              }}
               className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-semibold uppercase"
             >
               {assignableRoles.map((r) => (
@@ -488,13 +545,15 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
               onChange={(e) => setDepartment(e.target.value)}
               className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
             />
-            <input
-              type="tel"
-              placeholder="Phone Number"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
-            />
+            {!isSuperAdmin && (
+              <input
+                type="tel"
+                placeholder="Phone Number"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
+              />
+            )}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-12 items-center">
@@ -640,7 +699,8 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
                     )}
                   </div>
                   <p className="text-[#4A3522] truncate">
-                    {u.email}
+                    Login: {u.email}
+                    {u.personalEmail ? ` · Personal: ${u.personalEmail}` : ""}
                     {u.department ? ` · ${u.department}` : ""}
                     {u.phoneNumber ? ` · ${u.phoneNumber}` : ""}
                   </p>

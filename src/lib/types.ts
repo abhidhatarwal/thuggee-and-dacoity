@@ -55,6 +55,7 @@ export type ConfidenceLevel = "High" | "Moderate" | "Low" | "Preliminary";
 export interface UserProfile {
   id: string;
   email: string;
+  personalEmail?: string;
   fullName: string;
   roleSlug: RoleSlug;
   title?: string;

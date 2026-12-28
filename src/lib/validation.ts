@@ -281,6 +281,7 @@ const phoneField = z
 
 export const profileSelfUpdateSchema = z.object({
   fullName: z.string().trim().min(2, "Full name is required.").max(120),
+  personalEmail: z.string().trim().email("Please enter a valid personal email address.").optional().or(z.literal("")),
   title: z.string().trim().max(160).optional().or(z.literal("")),
   department: z.string().trim().max(160).optional().or(z.literal("")),
   phoneNumber: phoneField,
@@ -323,7 +324,8 @@ export const adminProfileUpdateSchema = profileSelfUpdateSchema.extend({
 });
 
 export const superAdminOnboardSchema = z.object({
-  email: z.string().trim().email("Valid email address is required."),
+  email: z.string().trim().email("Valid official designation email is required.").optional().or(z.literal("")),
+  personalEmail: z.string().trim().email("Valid personal/delivery email is required.").optional().or(z.literal("")),
   fullName: z.string().trim().min(2, "Full name is required.").max(120),
   roleSlug: allRoleEnum,
   title: z.string().trim().max(160).optional().or(z.literal("")),

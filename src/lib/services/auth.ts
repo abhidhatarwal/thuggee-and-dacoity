@@ -21,6 +21,7 @@ export function mapSupabaseProfileRow(profile: Record<string, any>): UserProfile
   return {
     id: String(profile.id),
     email: String(profile.email),
+    personalEmail: profile.personal_email ?? undefined,
     fullName: String(profile.full_name),
     roleSlug: profile.role_slug as RoleSlug,
     title: profile.title ?? undefined,

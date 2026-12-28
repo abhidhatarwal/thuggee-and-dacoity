@@ -43,22 +43,23 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     const profilePath = isReaderRole(user.roleSlug) ? "/account/profile?onboarding=1" : "/admin/profile?onboarding=1";
     const loginUrl = `${siteUrl}/auth/login?redirect=${encodeURIComponent(profilePath)}`;
 
+    const deliveryEmail = user.personalEmail || user.email;
     let emailStatus: string = "skipped";
     if (parsed.data.sendEmail) {
       const roleLabel = getRoleDisplayName(user.roleSlug);
       const mail = await sendInstitutionalEmail({
         kind: "password_reset",
-        to: user.email,
+        to: deliveryEmail,
         from: "TDD Super Admin <contact@thetdd.online>",
         replyTo: "contact@thetdd.online",
         subject: `Credentials Reset: ${roleLabel} — Thuggee and Dacoity Department`,
-        previewText: "Your institutional TDD portal credentials have been reset.",
+        previewText: `Updated sign-in credentials for ${user.email}.`,
         heading: "Institutional Credentials Reset",
         bodyParagraphs: [
           `Dear ${user.fullName},`,
-          `An updated temporary password has been issued for your ${roleLabel} account (${user.email}).`,
-          `Temporary Password: ${tempPassword}`,
-          "Please sign in and set a new personal password on your profile page.",
+          `Updated temporary credentials have been issued for your ${roleLabel} account.`,
+          `Official Institutional Sign-In Email: ${user.email}\nTemporary Password: ${tempPassword}`,
+          `Please sign in using ${user.email} and set a new personal password on your profile page.`,
         ],
         ctaLabel: "Sign In & Update Password",
         ctaUrl: loginUrl,
@@ -70,6 +71,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     return NextResponse.json({
       user,
       temporaryPassword: tempPassword,
+      deliveredTo: deliveryEmail,
       emailStatus,
     });
   } catch (err) {

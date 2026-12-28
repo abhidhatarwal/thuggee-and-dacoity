@@ -12,6 +12,23 @@ export const PRIMARY_STAFF_ROLES: Array<Exclude<PrimaryRoleSlug, "reader">> = [
   "author",
 ];
 
+export const ROLE_DESIGNATION_EMAILS: Record<PrimaryRoleSlug, string> = {
+  super_admin: "superadmin@thetdd.online",
+  ceo: "ceo@thetdd.online",
+  coo: "coo@thetdd.online",
+  operations: "operations@thetdd.online",
+  research: "research@thetdd.online",
+  outreach: "outreach@thetdd.online",
+  publications: "publication@thetdd.online",
+  editor: "editor@thetdd.online",
+  author: "author@thetdd.online",
+  reader: "reader@thetdd.online",
+};
+
+export function getDefaultDesignationEmail(role: RoleSlug | null | undefined): string {
+  return ROLE_DESIGNATION_EMAILS[normalizeRoleSlug(role)];
+}
+
 export const ALL_PRIMARY_ROLES: PrimaryRoleSlug[] = [...PRIMARY_STAFF_ROLES, "reader"];
 
 export type AdminModuleKey =

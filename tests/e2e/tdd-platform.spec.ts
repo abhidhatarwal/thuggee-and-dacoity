@@ -453,6 +453,8 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await expect(page.getByText(/Department of Research & OSINT/)).toBeVisible();
     await expect(page.getByText(/Department of Operations & Governance/)).toBeVisible();
     await expect(page.getByText("Research Fellow")).toHaveCount(0);
+    await expect(page.getByText("Super Admin")).toHaveCount(0);
+    await expect(page.getByText(/^01\./)).toHaveCount(0);
 
     await expect(page.getByText("Sets research focus and open-source verification standards")).toHaveCount(0);
     await page.getByRole("button", { name: "Research Chief" }).click();
@@ -461,7 +463,7 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
 
     await page.getByRole("button", { name: "Expand All" }).click();
     await expect(page.getByRole("button", { name: "Collapse All" })).toBeVisible();
-    await expect(page.getByText("Maintains Website Pages, Navigation, Analytics & General Settings")).toBeVisible();
+    await expect(page.getByText("Manages Contributors directory, Website Pages, Navigation, Analytics & General Settings")).toBeVisible();
   });
 
   test("Super Admin separates from CEO, onboards users, resets credentials, and opens clickable user profile pages", async ({ page }) => {
@@ -480,15 +482,20 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await expect(page.getByRole("heading", { name: "TDD Chief Executive Officer" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Credentials & Onboarding/i })).toBeVisible();
 
-    // Return to /admin/users and onboard a new Editor with generated credentials
+    // Return to /admin/users and onboard a new Editor via personal delivery email -> designation@thetdd.online login
     await page.goto("/admin/users");
-    const onboardEmail = `onboard-editor-${Date.now()}@thetdd.online`;
-    await page.getByPlaceholder("Email *").fill(onboardEmail);
+    const personalDeliveryEmail = `meera.personal.${Date.now()}@gmail.com`;
+    const onboardEmail = `editor-meera-${Date.now()}@thetdd.online`;
+    await page.getByPlaceholder("Personal Email (Send Onboarding To) *").fill(personalDeliveryEmail);
+    await page.getByPlaceholder("Official Login Email (@thetdd.online) *").fill(onboardEmail);
     await page.getByPlaceholder("Full Name *").fill("Dr. Meera Sen");
     await page.locator("form select").first().selectOption("editor");
+    // Re-set custom official login email since role change defaults to editor@thetdd.online
+    await page.getByPlaceholder("Official Login Email (@thetdd.online) *").fill(onboardEmail);
     await page.getByPlaceholder("Department", { exact: true }).fill("Editorial Desk");
     await page.getByRole("button", { name: /Onboard & Issue Credentials/i }).click();
     await expect(page.getByText("Issued Credentials (Shown Once)")).toBeVisible();
+    await expect(page.getByText(personalDeliveryEmail)).toBeVisible();
     const issuedPassword = (await page.locator("code").first().innerText()).trim();
     expect(issuedPassword.length).toBeGreaterThanOrEqual(12);
 
