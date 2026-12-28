@@ -22,19 +22,20 @@ Open `http://localhost:3000`.
 
 ### Verification & Testing Accounts by Role
 
-In **Production / Supabase Mode**, initial confirmed accounts for all nine RBAC profiles are seeded in Supabase Auth (`auth.users` & `public.profiles`) on `nuexzzesbyxkiwuzdthq`:
+In **Production / Supabase Mode**, initial confirmed accounts for all ten RBAC profiles are seeded in Supabase Auth (`auth.users` & `public.profiles`) on `nuexzzesbyxkiwuzdthq`:
 
 | Role (`role_slug`) | Institutional Email | Password Management | Portal / Scoped Access |
 | --- | --- | --- | --- |
-| **CEO** (`ceo`) | `ceo@thetdd.org` | Managed in Supabase Auth / `.env.local` (`LOCAL_ADMIN_PASSWORD`) | `CEO Portal` (`/admin`) — Co-Founder (Director 1): full governance, security audit logs, org chart, all CMS & accounts |
-| **COO** (`coo`) | `coo@thetdd.org` | Managed in Supabase Auth / `/admin/users` | `COO Portal` (`/admin`) — Co-Founder (Director 2): full governance, security audit logs, org chart, all CMS & accounts |
-| **Operations** (`operations`) | `operations@thetdd.org` | Managed in Supabase Auth / `/admin/users` | `Operations Portal` (`/admin`) — Adds/manages non-executive accounts; manages Contributors, Website Pages, Navigation, Analytics, Settings & Media |
+| **Super Admin** (`super_admin`) | `superadmin@thetdd.online` | Managed in Supabase Auth / `.env.local` (`LOCAL_SUPERADMIN_PASSWORD`) | `Super Admin Portal` (`/admin`) — Independent System Owner: manages all 10 profiles, user onboarding, credential generation & resets, security audit logs, org chart & global settings |
+| **CEO** (`ceo`) | `ceo@thetdd.org` | Managed in Supabase Auth / `/admin/users` | `CEO Portal` (`/admin`) — Co-Founder (Director 1): Research, OSINT, Outreach, Analytics, Team Profiles & Org Chart |
+| **COO** (`coo`) | `coo@thetdd.org` | Managed in Supabase Auth / `/admin/users` | `COO Portal` (`/admin`) — Co-Founder (Director 2): Editorial, Publications, Contributors, Pages, Navigation, Analytics, Team Profiles & Org Chart |
+| **Operations** (`operations`) | `operations@thetdd.org` | Managed in Supabase Auth / `/admin/users` | `Operations Portal` (`/admin`) — Manages Contributors, Pages, Navigation, Analytics, Settings & lower-tier staff profiles |
 | **Research Chief** (`research`) | `research@thetdd.org` | Managed in Supabase Auth / `/admin/users` | `Research Chief Portal` (`/admin`) — Articles, Editorial Reviews, Intelligence Desk, Country Profiles, Data & Datasets & Media |
 | **Outreach Chief** (`outreach`) | `outreach@thetdd.org` | Managed in Supabase Auth / `/admin/users` | `Outreach Chief Portal` (`/admin`) — Events, Registrations, Contact Enquiries, Newsletter / Dispatch Registry & Media |
 | **Publications Chief** (`publications`) | `publication@thetdd.org` | Managed in Supabase Auth / `/admin/users` | `Publications Chief Portal` (`/admin`) — Publications PDF repository, Articles, Editorial Reviews, Categories, Tags, SEO & Media |
 | **Editor** (`editor`) | `editor@thetdd.org` | Managed in Supabase Auth / `/admin/users` | `Editor Portal` (`/admin`) — Review/approve/schedule/publish Articles; edit Categories, Tags, Intelligence Desk, Country Profiles, Datasets, SEO & Media |
 | **Author** (`author`) | `author@thetdd.org` | Managed in Supabase Auth / `/admin/users` | `Author Portal` (`/admin`) — Create/edit own Article drafts & Media; submit for review (blocked from direct publishing) |
-| **Reader** (`reader`) | `reader@thetdd.org` | Managed via `/auth/register` & `/auth/reset-password` | `Reader Account` (`/account`) — Bookmark articles and manage reader preferences (blocked from `/admin`) |
+| **Reader** (`reader`) | `reader@thetdd.org` | Managed via `/auth/register` & `/auth/reset-password` | `Reader Account` (`/account`) — Bookmark articles and manage own profile & onboarding (`/account/profile`) |
 
 > **Important Security Note**: Never commit live passwords to Git. Always set and rotate staff passwords directly in **Supabase Dashboard (`Authentication -> Users`)** or via `/auth/forgot-password`.
 

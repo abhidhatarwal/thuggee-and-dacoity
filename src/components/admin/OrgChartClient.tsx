@@ -199,6 +199,15 @@ export function OrgChartClient() {
 
       {/* Clean Hierarchical Org Chart */}
       <section aria-label="Organisational chart of positions and departments">
+        {/* Tier 0: Platform & Security Governance */}
+        <div className="mx-auto max-w-md border border-[#2C1E12] bg-[#E4DDD0] px-6 py-3 text-center text-[#111111]">
+          <p className="text-xs font-bold tracking-wider uppercase">Super Admin</p>
+          <p className="mt-0.5 text-[11px] text-[#4A3522]">
+            Platform Governance, Credentials, Onboarding &amp; Security Audit
+          </p>
+        </div>
+        <div className="mx-auto h-4 w-px bg-[#2C1E12]" aria-hidden="true" />
+
         {/* Tier I: Founding Council */}
         <div className="mx-auto max-w-md border-2 border-[#2C1E12] bg-[#2C1E12] px-6 py-4 text-center text-[#EDE7DB]">
           <h2 className="text-sm sm:text-base font-bold tracking-wider uppercase">

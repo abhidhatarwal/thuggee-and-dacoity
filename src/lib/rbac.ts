@@ -1,6 +1,7 @@
 import type { ArticleStatus, PrimaryRoleSlug, RoleSlug } from "./types";
 
 export const PRIMARY_STAFF_ROLES: Array<Exclude<PrimaryRoleSlug, "reader">> = [
+  "super_admin",
   "ceo",
   "coo",
   "operations",
@@ -40,9 +41,9 @@ export type AdminModuleKey =
   | "settings";
 
 export const ROLE_HIERARCHY: Record<RoleSlug, number> = {
+  super_admin: 110,
   ceo: 100,
   coo: 100,
-  super_admin: 100,
   operations: 80,
   admin: 80,
   research: 70,
@@ -57,8 +58,9 @@ export const ROLE_HIERARCHY: Record<RoleSlug, number> = {
 
 export function normalizeRoleSlug(role: RoleSlug | null | undefined): PrimaryRoleSlug {
   switch (role) {
-    case "ceo":
     case "super_admin":
+      return "super_admin";
+    case "ceo":
       return "ceo";
     case "coo":
       return "coo";
@@ -85,6 +87,8 @@ export function normalizeRoleSlug(role: RoleSlug | null | undefined): PrimaryRol
 
 export function getRoleDisplayName(role: RoleSlug | null | undefined): string {
   switch (normalizeRoleSlug(role)) {
+    case "super_admin":
+      return "Super Admin";
     case "ceo":
       return "CEO";
     case "coo":
@@ -109,6 +113,8 @@ export function getRoleDisplayName(role: RoleSlug | null | undefined): string {
 
 export function getRolePortalLabel(role: RoleSlug | null | undefined): string {
   switch (normalizeRoleSlug(role)) {
+    case "super_admin":
+      return "Super Admin Portal";
     case "ceo":
       return "CEO Portal";
     case "coo":
@@ -131,34 +137,44 @@ export function getRolePortalLabel(role: RoleSlug | null | undefined): string {
   }
 }
 
-const EXECUTIVES: PrimaryRoleSlug[] = ["ceo", "coo"];
-const ALL_STAFF: PrimaryRoleSlug[] = ["ceo", "coo", "operations", "research", "outreach", "publications", "editor", "author"];
+const ALL_STAFF: PrimaryRoleSlug[] = [
+  "super_admin",
+  "ceo",
+  "coo",
+  "operations",
+  "research",
+  "outreach",
+  "publications",
+  "editor",
+  "author",
+];
 
+// Each of the 10 roles is strictly independent with role-scoped access
 export const MODULE_ALLOWED_ROLES: Record<AdminModuleKey, PrimaryRoleSlug[]> = {
   overview: ALL_STAFF,
-  articles: ["ceo", "coo", "research", "publications", "editor", "author"],
-  reviews: ["ceo", "coo", "research", "publications", "editor", "author"],
-  publications: ["ceo", "coo", "publications"],
-  categories: ["ceo", "coo", "publications", "editor"],
-  tags: ["ceo", "coo", "publications", "editor"],
-  contributors: ["ceo", "coo", "operations"],
-  intelligence: ["ceo", "coo", "research", "editor"],
-  countries: ["ceo", "coo", "research", "editor"],
-  datasets: ["ceo", "coo", "research", "editor"],
-  events: ["ceo", "coo", "outreach"],
-  registrations: ["ceo", "coo", "outreach"],
-  newsletter: ["ceo", "coo", "outreach"],
-  enquiries: ["ceo", "coo", "outreach"],
-  email: ["ceo", "coo", "operations", "research", "outreach", "publications", "editor"],
+  articles: ["super_admin", "ceo", "coo", "research", "publications", "editor", "author"],
+  reviews: ["super_admin", "ceo", "coo", "research", "publications", "editor", "author"],
+  publications: ["super_admin", "coo", "publications"],
+  categories: ["super_admin", "coo", "publications", "editor"],
+  tags: ["super_admin", "coo", "publications", "editor"],
+  contributors: ["super_admin", "coo", "operations"],
+  intelligence: ["super_admin", "ceo", "research", "editor"],
+  countries: ["super_admin", "ceo", "research", "editor"],
+  datasets: ["super_admin", "ceo", "research", "editor"],
+  events: ["super_admin", "ceo", "outreach"],
+  registrations: ["super_admin", "ceo", "outreach"],
+  newsletter: ["super_admin", "ceo", "outreach"],
+  enquiries: ["super_admin", "ceo", "outreach"],
+  email: ["super_admin", "ceo", "coo", "operations", "research", "outreach", "publications", "editor"],
   media: ALL_STAFF,
-  users: ["ceo", "coo", "operations"],
-  pages: ["ceo", "coo", "operations"],
-  navigation: ["ceo", "coo", "operations"],
-  seo: ["ceo", "coo", "publications", "editor"],
-  analytics: ["ceo", "coo", "operations"],
-  "audit-logs": EXECUTIVES,
-  "org-chart": EXECUTIVES,
-  settings: ["ceo", "coo", "operations"],
+  users: ["super_admin", "ceo", "coo", "operations"],
+  pages: ["super_admin", "coo", "operations"],
+  navigation: ["super_admin", "coo", "operations"],
+  seo: ["super_admin", "coo", "publications", "editor"],
+  analytics: ["super_admin", "ceo", "coo", "operations"],
+  "audit-logs": ["super_admin"],
+  "org-chart": ["super_admin", "ceo", "coo"],
+  settings: ["super_admin", "operations"],
 };
 
 export function canAccessAdminModule(role: RoleSlug | null | undefined, moduleKey: AdminModuleKey): boolean {
@@ -167,10 +183,15 @@ export function canAccessAdminModule(role: RoleSlug | null | undefined, moduleKe
   return MODULE_ALLOWED_ROLES[moduleKey].includes(normalized);
 }
 
+export function isSuperAdminRole(role: RoleSlug | null | undefined): boolean {
+  if (!role) return false;
+  return normalizeRoleSlug(role) === "super_admin";
+}
+
 export function isExecutiveRole(role: RoleSlug | null | undefined): boolean {
   if (!role) return false;
   const n = normalizeRoleSlug(role);
-  return n === "ceo" || n === "coo";
+  return n === "super_admin" || n === "ceo" || n === "coo";
 }
 
 export function isAuthorRole(role: RoleSlug | null | undefined): boolean {
@@ -199,7 +220,7 @@ export function canAccessAdminDashboard(role: RoleSlug | null | undefined): bool
 export function canApproveOrPublishArticle(role: RoleSlug | null | undefined): boolean {
   if (!role) return false;
   const n = normalizeRoleSlug(role);
-  return n === "ceo" || n === "coo" || n === "research" || n === "publications" || n === "editor";
+  return n === "super_admin" || n === "ceo" || n === "coo" || n === "research" || n === "publications" || n === "editor";
 }
 
 export function canManageSiteAdministration(role: RoleSlug | null | undefined): boolean {
@@ -210,10 +231,14 @@ export function canManageEditorialMembers(role: RoleSlug | null | undefined): bo
   return canAccessAdminModule(role, "users");
 }
 
+export function canResetCredentialsAndOnboard(role: RoleSlug | null | undefined): boolean {
+  return isSuperAdminRole(role);
+}
+
 export function canActorAssignRole(actorRole: RoleSlug, targetRole: RoleSlug): boolean {
   const actor = normalizeRoleSlug(actorRole);
   const target = normalizeRoleSlug(targetRole);
-  if (actor === "ceo" || actor === "coo") return true;
+  if (actor === "super_admin") return true;
   if (actor === "operations") {
     return (
       target === "research" ||
@@ -227,8 +252,14 @@ export function canActorAssignRole(actorRole: RoleSlug, targetRole: RoleSlug): b
   return false;
 }
 
+export function canActorEditProfile(actorRole: RoleSlug, targetRole: RoleSlug): boolean {
+  const actor = normalizeRoleSlug(actorRole);
+  if (actor === "super_admin") return true;
+  return canActorAssignRole(actorRole, targetRole);
+}
+
 export function canManageUsersAndAudit(role: RoleSlug | null | undefined): boolean {
-  return isExecutiveRole(role);
+  return isSuperAdminRole(role);
 }
 
 export function canTransitionArticleStatus(

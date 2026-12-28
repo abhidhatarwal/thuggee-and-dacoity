@@ -12,9 +12,42 @@ import {
 } from "../security";
 import { isSupabaseConfigured } from "../supabase/config";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "../supabase/server";
-import type { RoleSlug, UserProfile } from "../types";
+import type { OnboardingStatus, RoleSlug, UserProfile } from "../types";
 
 export const SESSION_COOKIE_NAME = "tdd_session";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function mapSupabaseProfileRow(profile: Record<string, any>): UserProfile {
+  return {
+    id: String(profile.id),
+    email: String(profile.email),
+    fullName: String(profile.full_name),
+    roleSlug: profile.role_slug as RoleSlug,
+    title: profile.title ?? undefined,
+    department: profile.department ?? undefined,
+    phoneNumber: profile.phone_number ?? undefined,
+    alternatePhone: profile.alternate_phone ?? undefined,
+    location: profile.location ?? undefined,
+    timezone: profile.timezone ?? undefined,
+    organisation: profile.organisation ?? undefined,
+    qualifications: profile.qualifications ?? undefined,
+    expertiseAreas: profile.expertise_areas ?? undefined,
+    bio: profile.bio ?? undefined,
+    avatarUrl: profile.avatar_url ?? undefined,
+    linkedinUrl: profile.linkedin_url ?? undefined,
+    websiteUrl: profile.website_url ?? undefined,
+    emergencyContactName: profile.emergency_contact_name ?? undefined,
+    emergencyContactPhone: profile.emergency_contact_phone ?? undefined,
+    onboardingStatus: (profile.onboarding_status as OnboardingStatus | undefined) ?? "completed",
+    onboardingCompletedAt: profile.onboarding_completed_at ?? null,
+    invitedAt: profile.invited_at ?? null,
+    mustChangePassword: Boolean(profile.must_change_password),
+    isActive: Boolean(profile.is_active),
+    emailVerified: Boolean(profile.email_verified),
+    lastLoginAt: profile.last_login_at ?? null,
+    createdAt: String(profile.created_at),
+  };
+}
 
 export interface AuthSession {
   user: UserProfile;
@@ -32,7 +65,7 @@ export async function getCurrentSession(): Promise<AuthSession | null> {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("id, email, full_name, role_slug, title, bio, avatar_url, is_active, email_verified, last_login_at, created_at")
+      .select("*")
       .eq("id", user.id)
       .single();
 
@@ -40,19 +73,7 @@ export async function getCurrentSession(): Promise<AuthSession | null> {
 
     return {
       mode: "supabase",
-      user: {
-        id: profile.id,
-        email: profile.email,
-        fullName: profile.full_name,
-        roleSlug: profile.role_slug as RoleSlug,
-        title: profile.title ?? undefined,
-        bio: profile.bio ?? undefined,
-        avatarUrl: profile.avatar_url ?? undefined,
-        isActive: profile.is_active,
-        emailVerified: profile.email_verified,
-        lastLoginAt: profile.last_login_at,
-        createdAt: profile.created_at,
-      },
+      user: mapSupabaseProfileRow(profile),
     };
   }
 
@@ -115,7 +136,7 @@ export async function authenticateWithPassword(
     }
     const { data: profile } = await supabase
       .from("profiles")
-      .select("id, email, full_name, role_slug, title, bio, avatar_url, is_active, email_verified, last_login_at, created_at")
+      .select("*")
       .eq("id", data.user.id)
       .single();
 
@@ -124,19 +145,7 @@ export async function authenticateWithPassword(
     }
     return {
       success: true,
-      user: {
-        id: profile.id,
-        email: profile.email,
-        fullName: profile.full_name,
-        roleSlug: profile.role_slug as RoleSlug,
-        title: profile.title ?? undefined,
-        bio: profile.bio ?? undefined,
-        avatarUrl: profile.avatar_url ?? undefined,
-        isActive: profile.is_active,
-        emailVerified: profile.email_verified,
-        lastLoginAt: profile.last_login_at,
-        createdAt: profile.created_at,
-      },
+      user: mapSupabaseProfileRow(profile),
     };
   }
 

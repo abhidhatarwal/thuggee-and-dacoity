@@ -4,6 +4,8 @@ import { buildAnalyticsSummary, createInitialSeedData } from "../data/seed-data"
 import {
   buildCitations,
   canActorAssignRole,
+  canActorEditProfile,
+  canResetCredentialsAndOnboard,
   canTransitionArticleStatus,
   estimateReadingTimeMinutes,
   hasMinimumRole,
@@ -1333,6 +1335,15 @@ export async function listUsersAdmin(): Promise<UserProfile[]> {
   });
 }
 
+export async function getUserByIdAdmin(id: string): Promise<UserProfile | null> {
+  if (isSupabaseConfigured()) return sb.sbGetUserByIdAdmin(id);
+  const found = readLocalStore().users.find((u) => u.id === id);
+  if (!found) return null;
+  const { passwordHash: _omit, ...safe } = found;
+  void _omit;
+  return safe;
+}
+
 export async function createOrUpdateStaffUser(
   actor: UserProfile,
   input: {
@@ -1341,12 +1352,17 @@ export async function createOrUpdateStaffUser(
     fullName: string;
     roleSlug: RoleSlug;
     title?: string;
+    department?: string;
+    phoneNumber?: string;
     isActive: boolean;
     password?: string;
+    onboardingStatus?: UserProfile["onboardingStatus"];
+    invitedAt?: string | null;
+    mustChangePassword?: boolean;
   }
 ): Promise<UserProfile> {
   if (!canActorAssignRole(actor.roleSlug, input.roleSlug)) {
-    throw new Error("Only Super Admins may create or assign Administrator or Super Admin accounts.");
+    throw new Error("Insufficient permission to create or assign this role.");
   }
   if (isSupabaseConfigured()) return sb.sbCreateOrUpdateStaffUser(actor, input);
   return mutateLocalStore((store) => {
@@ -1357,12 +1373,20 @@ export async function createOrUpdateStaffUser(
 
     if (existing) {
       if (!canActorAssignRole(actor.roleSlug, existing.roleSlug)) {
-        throw new Error("Only Super Admins may modify Administrator or Super Admin accounts.");
+        throw new Error("Insufficient permission to modify this user account.");
+      }
+      if (input.password && !canResetCredentialsAndOnboard(actor.roleSlug)) {
+        throw new Error("Only Super Admin may reset another user's password.");
       }
       existing.fullName = input.fullName;
       existing.roleSlug = input.roleSlug;
       existing.title = input.title;
+      if (input.department !== undefined) existing.department = input.department;
+      if (input.phoneNumber !== undefined) existing.phoneNumber = input.phoneNumber;
       existing.isActive = input.isActive;
+      if (input.onboardingStatus !== undefined) existing.onboardingStatus = input.onboardingStatus;
+      if (input.invitedAt !== undefined) existing.invitedAt = input.invitedAt;
+      if (input.mustChangePassword !== undefined) existing.mustChangePassword = input.mustChangePassword;
       if (input.password) existing.passwordHash = hashPassword(input.password);
       store.auditLogs.unshift({
         id: crypto.randomUUID(),
@@ -1386,8 +1410,13 @@ export async function createOrUpdateStaffUser(
       fullName: input.fullName,
       roleSlug: input.roleSlug,
       title: input.title,
+      department: input.department,
+      phoneNumber: input.phoneNumber,
       isActive: input.isActive,
       emailVerified: true,
+      onboardingStatus: input.onboardingStatus ?? ("pending" as const),
+      invitedAt: input.invitedAt ?? null,
+      mustChangePassword: input.mustChangePassword ?? Boolean(input.password),
       createdAt: new Date().toISOString(),
       passwordHash: hashPassword(input.password || crypto.randomBytes(12).toString("hex")),
     };
@@ -1404,6 +1433,187 @@ export async function createOrUpdateStaffUser(
       createdAt: new Date().toISOString(),
     });
     const { passwordHash: _omit, ...safe } = newUser;
+    void _omit;
+    return safe;
+  });
+}
+
+export async function updateOwnProfile(
+  actor: UserProfile,
+  input: {
+    fullName: string;
+    title?: string;
+    department?: string;
+    phoneNumber?: string;
+    alternatePhone?: string;
+    location?: string;
+    timezone?: string;
+    organisation?: string;
+    qualifications?: string;
+    expertiseAreas?: string;
+    bio?: string;
+    linkedinUrl?: string | null;
+    websiteUrl?: string | null;
+    emergencyContactName?: string;
+    emergencyContactPhone?: string;
+    completeOnboarding?: boolean;
+    newPassword?: string;
+  }
+): Promise<UserProfile> {
+  if (isSupabaseConfigured()) return sb.sbUpdateOwnProfile(actor, input);
+  return mutateLocalStore((store) => {
+    const user = store.users.find((u) => u.id === actor.id);
+    if (!user) throw new Error("User profile not found.");
+    user.fullName = input.fullName;
+    user.title = input.title || undefined;
+    user.department = input.department || undefined;
+    user.phoneNumber = input.phoneNumber || undefined;
+    user.alternatePhone = input.alternatePhone || undefined;
+    user.location = input.location || undefined;
+    user.timezone = input.timezone || undefined;
+    user.organisation = input.organisation || undefined;
+    user.qualifications = input.qualifications || undefined;
+    user.expertiseAreas = input.expertiseAreas || undefined;
+    user.bio = input.bio || undefined;
+    user.linkedinUrl = input.linkedinUrl || undefined;
+    user.websiteUrl = input.websiteUrl || undefined;
+    user.emergencyContactName = input.emergencyContactName || undefined;
+    user.emergencyContactPhone = input.emergencyContactPhone || undefined;
+    if (input.newPassword) {
+      user.passwordHash = hashPassword(input.newPassword);
+      user.mustChangePassword = false;
+    }
+    if (input.completeOnboarding) {
+      user.onboardingStatus = "completed";
+      user.onboardingCompletedAt = new Date().toISOString();
+    } else if (user.onboardingStatus === "pending" || user.onboardingStatus === "invited") {
+      user.onboardingStatus = "in_progress";
+    }
+    store.auditLogs.unshift({
+      id: crypto.randomUUID(),
+      actorId: actor.id,
+      actorEmail: actor.email,
+      actorRole: actor.roleSlug,
+      action: "profile.self_updated",
+      resourceType: "profiles",
+      resourceId: actor.id,
+      metadata: { onboardingStatus: user.onboardingStatus },
+      createdAt: new Date().toISOString(),
+    });
+    const { passwordHash: _omit, ...safe } = user;
+    void _omit;
+    return safe;
+  });
+}
+
+export async function updateUserProfileAdmin(
+  actor: UserProfile,
+  targetId: string,
+  input: {
+    fullName: string;
+    roleSlug?: RoleSlug;
+    title?: string;
+    department?: string;
+    phoneNumber?: string;
+    alternatePhone?: string;
+    location?: string;
+    timezone?: string;
+    organisation?: string;
+    qualifications?: string;
+    expertiseAreas?: string;
+    bio?: string;
+    linkedinUrl?: string | null;
+    websiteUrl?: string | null;
+    emergencyContactName?: string;
+    emergencyContactPhone?: string;
+    isActive?: boolean;
+    onboardingStatus?: UserProfile["onboardingStatus"];
+    mustChangePassword?: boolean;
+  }
+): Promise<UserProfile> {
+  if (isSupabaseConfigured()) return sb.sbUpdateUserProfileAdmin(actor, targetId, input);
+  return mutateLocalStore((store) => {
+    const user = store.users.find((u) => u.id === targetId);
+    if (!user) throw new Error("User profile not found.");
+    if (!canActorEditProfile(actor.roleSlug, user.roleSlug)) {
+      throw new Error("Insufficient permission to edit this user's profile.");
+    }
+    if (input.roleSlug && !canActorAssignRole(actor.roleSlug, input.roleSlug)) {
+      throw new Error("Insufficient permission to assign this role.");
+    }
+    user.fullName = input.fullName;
+    if (input.roleSlug !== undefined) user.roleSlug = input.roleSlug;
+    user.title = input.title || undefined;
+    user.department = input.department || undefined;
+    user.phoneNumber = input.phoneNumber || undefined;
+    user.alternatePhone = input.alternatePhone || undefined;
+    user.location = input.location || undefined;
+    user.timezone = input.timezone || undefined;
+    user.organisation = input.organisation || undefined;
+    user.qualifications = input.qualifications || undefined;
+    user.expertiseAreas = input.expertiseAreas || undefined;
+    user.bio = input.bio || undefined;
+    user.linkedinUrl = input.linkedinUrl || undefined;
+    user.websiteUrl = input.websiteUrl || undefined;
+    user.emergencyContactName = input.emergencyContactName || undefined;
+    user.emergencyContactPhone = input.emergencyContactPhone || undefined;
+    if (input.isActive !== undefined) user.isActive = input.isActive;
+    if (input.onboardingStatus !== undefined) {
+      user.onboardingStatus = input.onboardingStatus;
+      if (input.onboardingStatus === "completed") {
+        user.onboardingCompletedAt = new Date().toISOString();
+      }
+    }
+    if (input.mustChangePassword !== undefined) {
+      user.mustChangePassword = input.mustChangePassword;
+    }
+    store.auditLogs.unshift({
+      id: crypto.randomUUID(),
+      actorId: actor.id,
+      actorEmail: actor.email,
+      actorRole: actor.roleSlug,
+      action: "user.profile_updated",
+      resourceType: "profiles",
+      resourceId: user.id,
+      metadata: { roleSlug: user.roleSlug, onboardingStatus: user.onboardingStatus },
+      createdAt: new Date().toISOString(),
+    });
+    const { passwordHash: _omit, ...safe } = user;
+    void _omit;
+    return safe;
+  });
+}
+
+export async function resetUserCredentialsBySuperAdmin(
+  actor: UserProfile,
+  targetId: string,
+  newPassword: string,
+  requirePasswordChange: boolean
+): Promise<UserProfile> {
+  if (!canResetCredentialsAndOnboard(actor.roleSlug)) {
+    throw new Error("Only Super Admin may reset user credentials.");
+  }
+  if (isSupabaseConfigured()) {
+    return sb.sbResetUserPasswordAdmin(actor, targetId, newPassword, requirePasswordChange);
+  }
+  return mutateLocalStore((store) => {
+    const user = store.users.find((u) => u.id === targetId);
+    if (!user) throw new Error("User account not found.");
+    user.passwordHash = hashPassword(newPassword);
+    user.mustChangePassword = requirePasswordChange;
+    user.emailVerified = true;
+    store.auditLogs.unshift({
+      id: crypto.randomUUID(),
+      actorId: actor.id,
+      actorEmail: actor.email,
+      actorRole: actor.roleSlug,
+      action: "user.credentials_reset",
+      resourceType: "profiles",
+      resourceId: user.id,
+      metadata: { requirePasswordChange },
+      createdAt: new Date().toISOString(),
+    });
+    const { passwordHash: _omit, ...safe } = user;
     void _omit;
     return safe;
   });

@@ -25,14 +25,24 @@ function LoginFormInner() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const data = (await res.json()) as { user?: { roleSlug: string }; error?: string };
+      const data = (await res.json()) as {
+        user?: { roleSlug: string; onboardingStatus?: string; mustChangePassword?: boolean };
+        error?: string;
+      };
       if (!res.ok || !data.user) {
         setError(data.error || "Invalid credentials.");
         return;
       }
 
-      const fallback =
-        data.user.roleSlug === "reader" || data.user.roleSlug === "subscriber" ? "/account" : "/admin";
+      const isReader = data.user.roleSlug === "reader" || data.user.roleSlug === "subscriber";
+      const needsOnboarding = data.user.onboardingStatus === "invited" || Boolean(data.user.mustChangePassword);
+      const fallback = needsOnboarding
+        ? isReader
+          ? "/account/profile?onboarding=1"
+          : "/admin/profile?onboarding=1"
+        : isReader
+          ? "/account"
+          : "/admin";
       const destination = redirectTarget
         ? sanitizeInternalRedirectPath(redirectTarget, fallback)
         : fallback;

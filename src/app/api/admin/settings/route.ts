@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { normalizePortalVisibility } from "@/lib/portal-visibility";
-import { isExecutiveRole } from "@/lib/rbac";
+import { isSuperAdminRole } from "@/lib/rbac";
 import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { getSiteSettings, updateSiteSettings } from "@/lib/services/repository";
 import { siteSettingsUpdateSchema } from "@/lib/validation";
@@ -31,12 +31,14 @@ export async function PATCH(req: Request) {
       ? normalizePortalVisibility(parsed.data.portalVisibility)
       : undefined;
 
-    if (normalizedVisibility && !isExecutiveRole(session.user.roleSlug)) {
+    if (normalizedVisibility && !isSuperAdminRole(session.user.roleSlug)) {
       const currentNormalized = normalizePortalVisibility(existing.portalVisibility);
       normalizedVisibility = {
         ...normalizedVisibility,
+        super_admin: currentNormalized.super_admin,
         ceo: currentNormalized.ceo,
         coo: currentNormalized.coo,
+        operations: currentNormalized.operations,
       };
     }
 

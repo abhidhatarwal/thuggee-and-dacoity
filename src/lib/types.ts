@@ -1,6 +1,7 @@
 import type { PortalVisibilityMap } from "./portal-visibility";
 
 export type PrimaryRoleSlug =
+  | "super_admin"
   | "ceo"
   | "coo"
   | "operations"
@@ -13,10 +14,11 @@ export type PrimaryRoleSlug =
 
 export type RoleSlug =
   | PrimaryRoleSlug
-  | "super_admin"
   | "admin"
   | "researcher"
   | "subscriber";
+
+export type OnboardingStatus = "pending" | "invited" | "in_progress" | "completed";
 
 export type ArticleStatus =
   | "draft"
@@ -56,8 +58,24 @@ export interface UserProfile {
   fullName: string;
   roleSlug: RoleSlug;
   title?: string;
+  department?: string;
+  phoneNumber?: string;
+  alternatePhone?: string;
+  location?: string;
+  timezone?: string;
+  organisation?: string;
+  qualifications?: string;
+  expertiseAreas?: string;
   bio?: string;
   avatarUrl?: string;
+  linkedinUrl?: string;
+  websiteUrl?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  onboardingStatus?: OnboardingStatus;
+  onboardingCompletedAt?: string | null;
+  invitedAt?: string | null;
+  mustChangePassword?: boolean;
   isActive: boolean;
   emailVerified: boolean;
   lastLoginAt?: string | null;

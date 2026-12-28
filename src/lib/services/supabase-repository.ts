@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildAnalyticsSummary, createInitialSeedData } from "../data/seed-data";
-import { buildCitations, canActorAssignRole, canTransitionArticleStatus, estimateReadingTimeMinutes, hasMinimumRole, isAuthorRole, isExecutiveRole } from "../security";
+import { buildCitations, canActorAssignRole, canActorEditProfile, canResetCredentialsAndOnboard, canTransitionArticleStatus, estimateReadingTimeMinutes, hasMinimumRole, isAuthorRole, isExecutiveRole } from "../security";
+import { mapSupabaseProfileRow } from "./auth";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "../supabase/server";
 import type {
   AnalyticsSummary,
@@ -1969,19 +1970,13 @@ export async function sbDownloadStorageFile(bucket: string, storagePath: string)
 export async function sbListUsersAdmin(): Promise<UserProfile[]> {
   const db = await getDbClient();
   const { data } = await db.from("profiles").select("*").is("deleted_at", null).order("created_at", { ascending: true });
-  return (data ?? []).map((p) => ({
-    id: p.id,
-    email: p.email,
-    fullName: p.full_name,
-    roleSlug: p.role_slug as RoleSlug,
-    title: p.title ?? undefined,
-    bio: p.bio ?? undefined,
-    avatarUrl: p.avatar_url ?? undefined,
-    isActive: p.is_active,
-    emailVerified: p.email_verified,
-    lastLoginAt: p.last_login_at,
-    createdAt: p.created_at,
-  }));
+  return (data ?? []).map(mapSupabaseProfileRow);
+}
+
+export async function sbGetUserByIdAdmin(id: string): Promise<UserProfile | null> {
+  const db = await getDbClient();
+  const { data } = await db.from("profiles").select("*").eq("id", id).is("deleted_at", null).maybeSingle();
+  return data ? mapSupabaseProfileRow(data) : null;
 }
 
 export async function sbCreateOrUpdateStaffUser(
@@ -1992,8 +1987,13 @@ export async function sbCreateOrUpdateStaffUser(
     fullName: string;
     roleSlug: RoleSlug;
     title?: string;
+    department?: string;
+    phoneNumber?: string;
     isActive: boolean;
     password?: string;
+    onboardingStatus?: UserProfile["onboardingStatus"];
+    invitedAt?: string | null;
+    mustChangePassword?: boolean;
   }
 ): Promise<UserProfile> {
   const db = await getDbClient();
@@ -2001,24 +2001,27 @@ export async function sbCreateOrUpdateStaffUser(
   const cleanEmail = input.email.trim().toLowerCase();
 
   if (!canActorAssignRole(actor.roleSlug, input.roleSlug)) {
-    throw new Error("Only Super Admins may create or assign Administrator or Super Admin accounts.");
+    throw new Error("Insufficient permission to create or assign this role.");
   }
 
   let targetId = input.id;
   if (!targetId) {
     const { data: existing } = await db.from("profiles").select("id, role_slug").eq("email", cleanEmail).maybeSingle();
     if (existing && !canActorAssignRole(actor.roleSlug, existing.role_slug as RoleSlug)) {
-      throw new Error("Only Super Admins may modify Administrator or Super Admin accounts.");
+      throw new Error("Insufficient permission to modify this user account.");
     }
     targetId = existing?.id;
   } else {
     const { data: existingById } = await db.from("profiles").select("id, role_slug").eq("id", targetId).maybeSingle();
     if (existingById && !canActorAssignRole(actor.roleSlug, existingById.role_slug as RoleSlug)) {
-      throw new Error("Only Super Admins may modify Administrator or Super Admin accounts.");
+      throw new Error("Insufficient permission to modify this user account.");
     }
   }
 
   if (targetId && admin && input.password) {
+    if (!canResetCredentialsAndOnboard(actor.roleSlug)) {
+      throw new Error("Only Super Admin may reset another user's password.");
+    }
     const { error: pwErr } = await admin.auth.admin.updateUserById(targetId, { password: input.password });
     if (pwErr) throw new Error(pwErr.message || "Unable to update user password.");
   }
@@ -2038,17 +2041,24 @@ export async function sbCreateOrUpdateStaffUser(
     throw new Error("Creating brand-new staff accounts requires SUPABASE_SERVICE_ROLE_KEY or creating the Auth user in Supabase Dashboard first.");
   }
 
+  const upsertPayload: Record<string, unknown> = {
+    id: targetId,
+    email: cleanEmail,
+    full_name: input.fullName,
+    role_slug: input.roleSlug,
+    title: input.title ?? null,
+    is_active: input.isActive,
+    email_verified: true,
+  };
+  if (input.department !== undefined) upsertPayload.department = input.department || null;
+  if (input.phoneNumber !== undefined) upsertPayload.phone_number = input.phoneNumber || null;
+  if (input.onboardingStatus !== undefined) upsertPayload.onboarding_status = input.onboardingStatus;
+  if (input.invitedAt !== undefined) upsertPayload.invited_at = input.invitedAt;
+  if (input.mustChangePassword !== undefined) upsertPayload.must_change_password = input.mustChangePassword;
+
   const { data, error } = await db
     .from("profiles")
-    .upsert({
-      id: targetId,
-      email: cleanEmail,
-      full_name: input.fullName,
-      role_slug: input.roleSlug,
-      title: input.title ?? null,
-      is_active: input.isActive,
-      email_verified: true,
-    })
+    .upsert(upsertPayload)
     .select("*")
     .single();
   if (error || !data) throw new Error(error?.message || "Unable to update user profile.");
@@ -2056,19 +2066,181 @@ export async function sbCreateOrUpdateStaffUser(
     roleSlug: input.roleSlug,
     isActive: input.isActive,
   });
-  return {
-    id: data.id,
-    email: data.email,
-    fullName: data.full_name,
-    roleSlug: data.role_slug as RoleSlug,
-    title: data.title ?? undefined,
-    bio: data.bio ?? undefined,
-    avatarUrl: data.avatar_url ?? undefined,
-    isActive: data.is_active,
-    emailVerified: data.email_verified,
-    lastLoginAt: data.last_login_at,
-    createdAt: data.created_at,
+  return mapSupabaseProfileRow(data);
+}
+
+export async function sbUpdateOwnProfile(
+  actor: UserProfile,
+  input: {
+    fullName: string;
+    title?: string;
+    department?: string;
+    phoneNumber?: string;
+    alternatePhone?: string;
+    location?: string;
+    timezone?: string;
+    organisation?: string;
+    qualifications?: string;
+    expertiseAreas?: string;
+    bio?: string;
+    linkedinUrl?: string | null;
+    websiteUrl?: string | null;
+    emergencyContactName?: string;
+    emergencyContactPhone?: string;
+    completeOnboarding?: boolean;
+    newPassword?: string;
+  }
+): Promise<UserProfile> {
+  const db = await getDbClient();
+  const admin = createSupabaseAdminClient();
+
+  if (input.newPassword) {
+    if (admin) {
+      const { error: pwErr } = await admin.auth.admin.updateUserById(actor.id, { password: input.newPassword });
+      if (pwErr) throw new Error(pwErr.message || "Unable to update password.");
+    } else {
+      const server = await createSupabaseServerClient();
+      if (!server) throw new Error("Unable to update password.");
+      const { error: pwErr } = await server.auth.updateUser({ password: input.newPassword });
+      if (pwErr) throw new Error(pwErr.message || "Unable to update password.");
+    }
+  }
+
+  const updatePayload: Record<string, unknown> = {
+    full_name: input.fullName,
+    title: input.title || null,
+    department: input.department || null,
+    phone_number: input.phoneNumber || null,
+    alternate_phone: input.alternatePhone || null,
+    location: input.location || null,
+    timezone: input.timezone || null,
+    organisation: input.organisation || null,
+    qualifications: input.qualifications || null,
+    expertise_areas: input.expertiseAreas || null,
+    bio: input.bio || null,
+    linkedin_url: input.linkedinUrl || null,
+    website_url: input.websiteUrl || null,
+    emergency_contact_name: input.emergencyContactName || null,
+    emergency_contact_phone: input.emergencyContactPhone || null,
   };
+  if (input.newPassword) {
+    updatePayload.must_change_password = false;
+  }
+  if (input.completeOnboarding) {
+    updatePayload.onboarding_status = "completed";
+    updatePayload.onboarding_completed_at = new Date().toISOString();
+  } else if (actor.onboardingStatus === "pending" || actor.onboardingStatus === "invited") {
+    updatePayload.onboarding_status = "in_progress";
+  }
+
+  const { data, error } = await db.from("profiles").update(updatePayload).eq("id", actor.id).select("*").single();
+  if (error || !data) throw new Error(error?.message || "Unable to save profile.");
+  await logAudit(db, actor, "profile.self_updated", "profiles", actor.id, {
+    onboardingStatus: data.onboarding_status,
+  });
+  return mapSupabaseProfileRow(data);
+}
+
+export async function sbUpdateUserProfileAdmin(
+  actor: UserProfile,
+  targetId: string,
+  input: {
+    fullName: string;
+    roleSlug?: RoleSlug;
+    title?: string;
+    department?: string;
+    phoneNumber?: string;
+    alternatePhone?: string;
+    location?: string;
+    timezone?: string;
+    organisation?: string;
+    qualifications?: string;
+    expertiseAreas?: string;
+    bio?: string;
+    linkedinUrl?: string | null;
+    websiteUrl?: string | null;
+    emergencyContactName?: string;
+    emergencyContactPhone?: string;
+    isActive?: boolean;
+    onboardingStatus?: UserProfile["onboardingStatus"];
+    mustChangePassword?: boolean;
+  }
+): Promise<UserProfile> {
+  const db = await getDbClient();
+  const { data: existing, error: fetchErr } = await db.from("profiles").select("*").eq("id", targetId).maybeSingle();
+  if (fetchErr || !existing) throw new Error("User profile not found.");
+
+  if (!canActorEditProfile(actor.roleSlug, existing.role_slug as RoleSlug)) {
+    throw new Error("Insufficient permission to edit this user's profile.");
+  }
+  if (input.roleSlug && !canActorAssignRole(actor.roleSlug, input.roleSlug)) {
+    throw new Error("Insufficient permission to assign this role.");
+  }
+
+  const updatePayload: Record<string, unknown> = {
+    full_name: input.fullName,
+    title: input.title || null,
+    department: input.department || null,
+    phone_number: input.phoneNumber || null,
+    alternate_phone: input.alternatePhone || null,
+    location: input.location || null,
+    timezone: input.timezone || null,
+    organisation: input.organisation || null,
+    qualifications: input.qualifications || null,
+    expertise_areas: input.expertiseAreas || null,
+    bio: input.bio || null,
+    linkedin_url: input.linkedinUrl || null,
+    website_url: input.websiteUrl || null,
+    emergency_contact_name: input.emergencyContactName || null,
+    emergency_contact_phone: input.emergencyContactPhone || null,
+  };
+  if (input.roleSlug !== undefined) updatePayload.role_slug = input.roleSlug;
+  if (input.isActive !== undefined) updatePayload.is_active = input.isActive;
+  if (input.onboardingStatus !== undefined) {
+    updatePayload.onboarding_status = input.onboardingStatus;
+    if (input.onboardingStatus === "completed") {
+      updatePayload.onboarding_completed_at = new Date().toISOString();
+    }
+  }
+  if (input.mustChangePassword !== undefined) {
+    updatePayload.must_change_password = input.mustChangePassword;
+  }
+
+  const { data, error } = await db.from("profiles").update(updatePayload).eq("id", targetId).select("*").single();
+  if (error || !data) throw new Error(error?.message || "Unable to update profile.");
+  await logAudit(db, actor, "user.profile_updated", "profiles", targetId, {
+    roleSlug: data.role_slug,
+    onboardingStatus: data.onboarding_status,
+  });
+  return mapSupabaseProfileRow(data);
+}
+
+export async function sbResetUserPasswordAdmin(
+  actor: UserProfile,
+  targetId: string,
+  newPassword: string,
+  requirePasswordChange: boolean
+): Promise<UserProfile> {
+  if (!canResetCredentialsAndOnboard(actor.roleSlug)) {
+    throw new Error("Only Super Admin may reset user credentials.");
+  }
+  const db = await getDbClient();
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    throw new Error("SUPABASE_SERVICE_ROLE_KEY is required to reset user credentials.");
+  }
+  const { error: pwErr } = await admin.auth.admin.updateUserById(targetId, { password: newPassword });
+  if (pwErr) throw new Error(pwErr.message || "Unable to reset user password.");
+
+  const { data, error } = await db
+    .from("profiles")
+    .update({ must_change_password: requirePasswordChange, email_verified: true })
+    .eq("id", targetId)
+    .select("*")
+    .single();
+  if (error || !data) throw new Error(error?.message || "Unable to update profile after password reset.");
+  await logAudit(db, actor, "user.credentials_reset", "profiles", targetId, { requirePasswordChange });
+  return mapSupabaseProfileRow(data);
 }
 
 export async function sbListAuditLogsAdmin(limit = 100): Promise<AuditLog[]> {

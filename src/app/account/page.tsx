@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bookmark, ShieldCheck } from "lucide-react";
+import { Bookmark, ShieldCheck, User } from "lucide-react";
 import { getRoleDisplayName, getRolePortalLabel, isStaffRole } from "@/lib/rbac";
 import { getCurrentSession } from "@/lib/services/auth";
 import { listPublishedArticles, listSavedArticleIds } from "@/lib/services/repository";
@@ -31,9 +31,18 @@ export default async function AccountPage() {
             <h1 className="mt-1 text-2xl sm:text-3xl font-bold text-[#111111]">
               {session.user.fullName}
             </h1>
-            <p className="text-xs text-[#2C1E12]">{session.user.email}</p>
+            <p className="text-xs text-[#2C1E12]">
+              {session.user.email}
+              {session.user.phoneNumber ? ` · ${session.user.phoneNumber}` : ""}
+            </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/account/profile"
+              className="inline-flex items-center gap-1.5 border border-[#4A3522] bg-[#E4DDD0] px-4 py-2 text-xs font-bold text-[#111111] uppercase hover:bg-[#DCD3C4]"
+            >
+              <User className="h-3.5 w-3.5" /> My Profile
+            </Link>
             {isStaffRole(session.user.roleSlug) && (
               <Link
                 href="/admin"
@@ -45,6 +54,19 @@ export default async function AccountPage() {
             <SignOutButton />
           </div>
         </div>
+
+        {(session.user.onboardingStatus && session.user.onboardingStatus !== "completed" ||
+          session.user.mustChangePassword) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border border-[#2C1E12] bg-[#E4DDD0] p-4 text-xs">
+            <span className="font-bold">Complete your profile details to finish onboarding.</span>
+            <Link
+              href="/account/profile"
+              className="border border-[#2C1E12] bg-[#2C1E12] px-3 py-1.5 text-[11px] font-bold text-[#EDE7DB] uppercase hover:bg-[#111111]"
+            >
+              Complete Profile →
+            </Link>
+          </div>
+        )}
 
         <section>
           <h2 className="flex items-center gap-2 border-b border-[#2C1E12] pb-2 text-lg font-bold text-[#111111] uppercase tracking-wider">

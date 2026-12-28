@@ -1,30 +1,18 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { canActorAssignRole } from "@/lib/rbac";
+import { canActorAssignRole, canResetCredentialsAndOnboard } from "@/lib/rbac";
 import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { createOrUpdateStaffUser, listUsersAdmin } from "@/lib/services/repository";
-import { strongPasswordSchema } from "@/lib/validation";
+import { allRoleEnum, strongPasswordSchema } from "@/lib/validation";
 
 const userSchema = z.object({
   id: z.string().max(80).optional(),
   email: z.string().trim().email(),
   fullName: z.string().trim().min(2).max(120),
-  roleSlug: z.enum([
-    "ceo",
-    "coo",
-    "operations",
-    "research",
-    "outreach",
-    "publications",
-    "editor",
-    "author",
-    "reader",
-    "super_admin",
-    "admin",
-    "researcher",
-    "subscriber",
-  ]),
+  roleSlug: allRoleEnum,
   title: z.string().trim().max(160).optional(),
+  department: z.string().trim().max(160).optional(),
+  phoneNumber: z.string().trim().max(40).optional(),
   isActive: z.boolean().default(true),
   password: strongPasswordSchema.optional().or(z.literal("")),
 });
@@ -53,7 +41,7 @@ export async function POST(req: Request) {
 
     if (!canActorAssignRole(session.user.roleSlug, parsed.data.roleSlug)) {
       return NextResponse.json(
-        { error: "Only CEO or COO may create or assign CEO, COO, or Operations accounts." },
+        { error: "Insufficient permission to create or assign this role." },
         { status: 403 }
       );
     }
@@ -65,7 +53,13 @@ export async function POST(req: Request) {
     );
     if (targetUser && !canActorAssignRole(session.user.roleSlug, targetUser.roleSlug)) {
       return NextResponse.json(
-        { error: "Only CEO or COO may modify CEO, COO, or Operations accounts." },
+        { error: "Insufficient permission to modify this account." },
+        { status: 403 }
+      );
+    }
+    if (targetUser && parsed.data.password && !canResetCredentialsAndOnboard(session.user.roleSlug)) {
+      return NextResponse.json(
+        { error: "Only Super Admin may reset another user's password." },
         { status: 403 }
       );
     }

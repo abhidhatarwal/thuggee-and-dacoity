@@ -10,13 +10,17 @@ import {
   buildCitations,
   canAccessAdminModule,
   canActorAssignRole,
+  canResetCredentialsAndOnboard,
   canTransitionArticleStatus,
   checkRateLimitAsync,
   escapeCsvCell,
   extractTocFromMarkdown,
+  generateStrongTemporaryPassword,
   hashPassword,
   hasMinimumRole,
   isSafeHttpOrRelativeUrl,
+  isSuperAdminRole,
+  normalizeRoleSlug,
   renderSafeMarkdownHtml,
   safeJsonLdStringify,
   sanitizeContentDispositionFilename,
@@ -28,7 +32,13 @@ import {
 } from "@/lib/security";
 
 describe("Security, RBAC & Editorial Workflow", () => {
-  it("enforces role hierarchy and 9-profile module permissions accurately", () => {
+  it("enforces role hierarchy and 10 independent profile permissions accurately", () => {
+    expect(normalizeRoleSlug("super_admin")).toBe("super_admin");
+    expect(normalizeRoleSlug("ceo")).toBe("ceo");
+    expect(isSuperAdminRole("super_admin")).toBe(true);
+    expect(isSuperAdminRole("ceo")).toBe(false);
+
+    expect(hasMinimumRole("super_admin", "ceo")).toBe(true);
     expect(hasMinimumRole("ceo", "operations")).toBe(true);
     expect(hasMinimumRole("coo", "operations")).toBe(true);
     expect(hasMinimumRole("operations", "ceo")).toBe(false);
@@ -36,8 +46,15 @@ describe("Security, RBAC & Editorial Workflow", () => {
     expect(hasMinimumRole("author", "editor")).toBe(false);
     expect(hasMinimumRole("reader", "author")).toBe(false);
 
-    expect(canActorAssignRole("ceo", "coo")).toBe(true);
-    expect(canActorAssignRole("coo", "operations")).toBe(true);
+    // Super Admin alone creates/manages all 10 roles, onboarding & credential resets
+    expect(canResetCredentialsAndOnboard("super_admin")).toBe(true);
+    expect(canResetCredentialsAndOnboard("ceo")).toBe(false);
+    expect(canResetCredentialsAndOnboard("operations")).toBe(false);
+
+    expect(canActorAssignRole("super_admin", "ceo")).toBe(true);
+    expect(canActorAssignRole("super_admin", "coo")).toBe(true);
+    expect(canActorAssignRole("ceo", "coo")).toBe(false);
+    expect(canActorAssignRole("coo", "operations")).toBe(false);
     expect(canActorAssignRole("operations", "research")).toBe(true);
     expect(canActorAssignRole("operations", "outreach")).toBe(true);
     expect(canActorAssignRole("operations", "publications")).toBe(true);
@@ -46,10 +63,16 @@ describe("Security, RBAC & Editorial Workflow", () => {
     expect(canActorAssignRole("operations", "reader")).toBe(true);
     expect(canActorAssignRole("operations", "operations")).toBe(false);
     expect(canActorAssignRole("operations", "ceo")).toBe(false);
-    expect(canActorAssignRole("operations", "coo")).toBe(false);
+    expect(canActorAssignRole("operations", "super_admin")).toBe(false);
     expect(canActorAssignRole("editor", "author")).toBe(false);
 
-    // Scoped Department Chief permissions
+    // Strong temporary password generator meets complexity policy
+    const tempPw = generateStrongTemporaryPassword(14);
+    expect(tempPw.length).toBeGreaterThanOrEqual(14);
+    expect(/[A-Z]/.test(tempPw)).toBe(true);
+    expect(/[0-9]/.test(tempPw)).toBe(true);
+
+    // Scoped Department Chief & Audit isolation
     expect(canAccessAdminModule("outreach", "events")).toBe(true);
     expect(canAccessAdminModule("outreach", "articles")).toBe(false);
     expect(canAccessAdminModule("research", "intelligence")).toBe(true);
@@ -58,7 +81,9 @@ describe("Security, RBAC & Editorial Workflow", () => {
     expect(canAccessAdminModule("publications", "intelligence")).toBe(false);
     expect(canAccessAdminModule("operations", "users")).toBe(true);
     expect(canAccessAdminModule("operations", "audit-logs")).toBe(false);
-    expect(canAccessAdminModule("coo", "audit-logs")).toBe(true);
+    expect(canAccessAdminModule("ceo", "audit-logs")).toBe(false);
+    expect(canAccessAdminModule("coo", "audit-logs")).toBe(false);
+    expect(canAccessAdminModule("super_admin", "audit-logs")).toBe(true);
     expect(canAccessAdminModule("ceo", "org-chart")).toBe(true);
   });
 
@@ -180,7 +205,9 @@ describe("Security, RBAC & Editorial Workflow", () => {
   });
 
   it("restricts department email senders per role and parses recipient lists cleanly", () => {
-    expect(getAllowedDepartmentSenders("ceo").length).toBeGreaterThanOrEqual(8);
+    expect(getAllowedDepartmentSenders("super_admin").length).toBeGreaterThanOrEqual(8);
+    expect(getAllowedDepartmentSenders("ceo").length).toBe(5);
+    expect(getAllowedDepartmentSenders("coo").length).toBe(5);
     expect(findAuthorizedSender("research", "research@thetdd.online")?.email).toBe("research@thetdd.online");
     expect(findAuthorizedSender("research", "ceo@thetdd.online")).toBeNull();
     expect(findAuthorizedSender("outreach", "outreach@thetdd.online")?.email).toBe("outreach@thetdd.online");

@@ -17,6 +17,7 @@ export interface RolePortalVisibilityConfig {
 export type PortalVisibilityMap = Record<StaffRoleKey, RolePortalVisibilityConfig>;
 
 export const STAFF_ROLE_KEYS: StaffRoleKey[] = [
+  "super_admin",
   "ceo",
   "coo",
   "operations",
@@ -86,6 +87,15 @@ export const PORTAL_NAV_DEFINITIONS: Array<{
 ];
 
 export const DEFAULT_PORTAL_VISIBILITY: PortalVisibilityMap = {
+  super_admin: {
+    overviewSections: {
+      metricsGrid: true,
+      recentManuscripts: true,
+      operationalActions: true,
+      activitySummary: true,
+    },
+    hiddenPages: [],
+  },
   ceo: {
     overviewSections: {
       metricsGrid: true,
@@ -162,13 +172,14 @@ export const DEFAULT_PORTAL_VISIBILITY: PortalVisibilityMap = {
 
 export function normalizePortalVisibility(raw: unknown): PortalVisibilityMap {
   const input = (raw && typeof raw === "object" ? raw : {}) as Partial<
-    Record<StaffRoleKey | "super_admin" | "admin" | "researcher", Partial<RolePortalVisibilityConfig>>
+    Record<StaffRoleKey | "admin" | "researcher", Partial<RolePortalVisibilityConfig>>
   >;
   const result = {} as PortalVisibilityMap;
 
   const fallbackSource: Record<StaffRoleKey, Partial<RolePortalVisibilityConfig> | undefined> = {
-    ceo: input.ceo ?? input.super_admin,
-    coo: input.coo ?? input.super_admin,
+    super_admin: input.super_admin,
+    ceo: input.ceo,
+    coo: input.coo,
     operations: input.operations ?? input.admin,
     research: input.research ?? input.editor,
     outreach: input.outreach ?? input.admin,
@@ -186,7 +197,7 @@ export function normalizePortalVisibility(raw: unknown): PortalVisibilityMap {
     const validHrefs = new Set(
       PORTAL_NAV_DEFINITIONS.filter((n) => canAccessAdminModule(roleKey, n.moduleKey)).map((n) => n.href)
     );
-    const isExec = roleKey === "ceo" || roleKey === "coo";
+    const isSuper = roleKey === "super_admin";
     const hiddenPages = Array.from(
       new Set(
         rawHidden.filter(
@@ -194,7 +205,7 @@ export function normalizePortalVisibility(raw: unknown): PortalVisibilityMap {
             typeof href === "string" &&
             validHrefs.has(href) &&
             href !== "/admin" &&
-            !(isExec && href === "/admin/settings")
+            !(isSuper && (href === "/admin/settings" || href === "/admin/users"))
         )
       )
     );

@@ -216,16 +216,17 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     }
   });
 
-  test("All 8 institutional staff profiles access /admin with scoped permissions and Reader routes to /account", async ({ page }) => {
+  test("All 9 institutional staff profiles access /admin with scoped permissions and Reader routes to /account", async ({ page }) => {
     const staffAccounts = [
-      { email: "ceo@thetdd.org", pass: "TDD-Admin-Local-2026!", expectedLabel: "CEO", expectedPortal: "CEO Portal", expectedName: "TDD Chief Executive Officer", isExec: true, canSettings: true, seesMetrics: true },
-      { email: "coo@thetdd.org", pass: "TDD-COO-Local-2026!", expectedLabel: "COO", expectedPortal: "COO Portal", expectedName: "TDD Chief Operating Officer", isExec: true, canSettings: true, seesMetrics: true },
-      { email: "operations@thetdd.org", pass: "TDD-Operations-2026!", expectedLabel: "OPERATIONS", expectedPortal: "Operations Portal", expectedName: "TDD Operations Chief", isExec: false, canSettings: true, seesMetrics: true },
-      { email: "research@thetdd.org", pass: "TDD-Research-2026!", expectedLabel: "RESEARCH CHIEF", expectedPortal: "Research Chief Portal", expectedName: "TDD Research Chief", isExec: false, canSettings: false, seesMetrics: true },
-      { email: "outreach@thetdd.org", pass: "TDD-Outreach-2026!", expectedLabel: "OUTREACH CHIEF", expectedPortal: "Outreach Chief Portal", expectedName: "TDD Outreach Chief", isExec: false, canSettings: false, seesMetrics: true },
-      { email: "publication@thetdd.org", pass: "TDD-Publications-2026!", expectedLabel: "PUBLICATIONS CHIEF", expectedPortal: "Publications Chief Portal", expectedName: "TDD Publications Chief", isExec: false, canSettings: false, seesMetrics: true },
-      { email: "editor@thetdd.org", pass: "TDD-Editor-Local-2026!", expectedLabel: "EDITOR", expectedPortal: "Editor Portal", expectedName: "TDD Senior Editor", isExec: false, canSettings: false, seesMetrics: false },
-      { email: "author@thetdd.org", pass: "TDD-Researcher-Local-2026!", expectedLabel: "AUTHOR", expectedPortal: "Author Portal", expectedName: "TDD Staff Author", isExec: false, canSettings: false, seesMetrics: false },
+      { email: "superadmin@thetdd.online", pass: "TDD-SuperAdmin-2026!", expectedPortal: "Super Admin Portal", expectedName: "TDD Super Administrator", isExec: true, canTeam: true, canGovernance: true, seesMetrics: true },
+      { email: "ceo@thetdd.org", pass: "TDD-Admin-Local-2026!", expectedPortal: "CEO Portal", expectedName: "TDD Chief Executive Officer", isExec: true, canTeam: true, canGovernance: true, seesMetrics: true },
+      { email: "coo@thetdd.org", pass: "TDD-COO-Local-2026!", expectedPortal: "COO Portal", expectedName: "TDD Chief Operating Officer", isExec: true, canTeam: true, canGovernance: true, seesMetrics: true },
+      { email: "operations@thetdd.org", pass: "TDD-Operations-2026!", expectedPortal: "Operations Portal", expectedName: "TDD Operations Chief", isExec: false, canTeam: true, canGovernance: true, seesMetrics: true },
+      { email: "research@thetdd.org", pass: "TDD-Research-2026!", expectedPortal: "Research Chief Portal", expectedName: "TDD Research Chief", isExec: false, canTeam: false, canGovernance: false, seesMetrics: true },
+      { email: "outreach@thetdd.org", pass: "TDD-Outreach-2026!", expectedPortal: "Outreach Chief Portal", expectedName: "TDD Outreach Chief", isExec: false, canTeam: false, canGovernance: false, seesMetrics: true },
+      { email: "publication@thetdd.org", pass: "TDD-Publications-2026!", expectedPortal: "Publications Chief Portal", expectedName: "TDD Publications Chief", isExec: false, canTeam: false, canGovernance: false, seesMetrics: true },
+      { email: "editor@thetdd.org", pass: "TDD-Editor-Local-2026!", expectedPortal: "Editor Portal", expectedName: "TDD Senior Editor", isExec: false, canTeam: false, canGovernance: false, seesMetrics: false },
+      { email: "author@thetdd.org", pass: "TDD-Researcher-Local-2026!", expectedPortal: "Author Portal", expectedName: "TDD Staff Author", isExec: false, canTeam: false, canGovernance: false, seesMetrics: false },
     ];
 
     for (const acc of staffAccounts) {
@@ -246,9 +247,9 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
       await expect(page.locator("header").getByText(acc.expectedPortal)).toBeVisible();
 
       const sidebarCount = await page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link").count();
-      expect(sidebarCount).toBeLessThanOrEqual(9);
+      expect(sidebarCount).toBeLessThanOrEqual(10);
 
-      if (acc.canSettings) {
+      if (acc.canTeam) {
         await page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link", { name: "Team & Org Chart" }).click();
         if (acc.isExec) {
           await expect(page.getByRole("navigation", { name: "Workspace Sections" }).getByRole("link", { name: "Organisation Chart" })).toBeVisible();
@@ -266,7 +267,7 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
         await expect(page.locator("[data-overview-section='metricsGrid']")).toHaveCount(0);
       }
 
-      if (acc.canSettings) {
+      if (acc.canGovernance) {
         await expect(page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link", { name: "Site & Governance" })).toBeVisible();
       } else {
         await expect(page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link", { name: "Site & Governance" })).toHaveCount(0);
@@ -447,11 +448,77 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await expect(page.getByText("Maintains Website Pages, Navigation, Analytics & General Settings")).toBeVisible();
   });
 
+  test("Super Admin separates from CEO, onboards users, resets credentials, and opens clickable user profile pages", async ({ page }) => {
+    await page.context().clearCookies();
+    await page.goto("/auth/login");
+    await page.getByLabel("Email Address").fill("superadmin@thetdd.online");
+    await page.getByLabel("Password").fill("TDD-SuperAdmin-2026!");
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page).toHaveURL(/\/admin/);
+    await expect(page.locator("header").getByText("Super Admin Portal")).toBeVisible();
+
+    // Super Admin visits /admin/users, opens a user profile by clicking their name
+    await page.goto("/admin/users");
+    await page.getByRole("link", { name: "TDD Chief Executive Officer" }).click();
+    await expect(page).toHaveURL(/\/admin\/users\//);
+    await expect(page.getByRole("heading", { name: "TDD Chief Executive Officer" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Credentials & Onboarding/i })).toBeVisible();
+
+    // Return to /admin/users and onboard a new Editor with generated credentials
+    await page.goto("/admin/users");
+    const onboardEmail = `onboard-editor-${Date.now()}@thetdd.online`;
+    await page.getByPlaceholder("Email *").fill(onboardEmail);
+    await page.getByPlaceholder("Full Name *").fill("Dr. Meera Sen");
+    await page.locator("form select").first().selectOption("editor");
+    await page.getByPlaceholder("Department", { exact: true }).fill("Editorial Desk");
+    await page.getByRole("button", { name: /Onboard & Issue Credentials/i }).click();
+    await expect(page.getByText("Issued Credentials (Shown Once)")).toBeVisible();
+    const issuedPassword = (await page.locator("code").first().innerText()).trim();
+    expect(issuedPassword.length).toBeGreaterThanOrEqual(12);
+
+    // Non-Super-Admin Operations cannot reset credentials or call onboard API
+    await page.context().clearCookies();
+    await page.goto("/auth/login");
+    await page.getByLabel("Email Address").fill("operations@thetdd.org");
+    await page.getByLabel("Password").fill("TDD-Operations-2026!");
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page).toHaveURL(/\/admin/);
+    const opsOnboardAttempt = await page.request.post("/api/admin/users/onboard", {
+      data: { email: "ops-block@thetdd.online", fullName: "Blocked", roleSlug: "author" },
+    });
+    expect(opsOnboardAttempt.status()).toBe(403);
+
+    // Newly onboarded user signs in with temporary password -> lands on /admin/profile?onboarding=1 and completes onboarding
+    await page.context().clearCookies();
+    await page.goto("/auth/login");
+    await page.getByLabel("Email Address").fill(onboardEmail);
+    await page.getByLabel("Password").fill(issuedPassword);
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page).toHaveURL(/\/admin\/profile\?onboarding=1/);
+    await expect(page.getByRole("heading", { name: "My Profile & Onboarding" })).toBeVisible();
+
+    await page.getByLabel(/Primary Phone/i).fill("+91 98111 22334");
+    await page.getByLabel(/City & Country/i).fill("New Delhi, India");
+    await page.getByLabel(/Qualifications/i).fill("PhD, International Politics");
+    await page.getByLabel(/^New Password$/i).fill("Meera-Personal-2026!");
+    await page.getByLabel(/Confirm New Password/i).fill("Meera-Personal-2026!");
+    await page.getByRole("button", { name: /Save & Complete Onboarding/i }).click();
+    await expect(page.getByRole("status")).toContainText(/Onboarding completed/i);
+
+    // Verify new password works on subsequent login and lands on /admin
+    await page.context().clearCookies();
+    await page.goto("/auth/login");
+    await page.getByLabel("Email Address").fill(onboardEmail);
+    await page.getByLabel("Password").fill("Meera-Personal-2026!");
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+  });
+
   test("Security hardening: rejects SVG/spoofed uploads, blocks //evil.example redirect, blocks javascript: nav href, and escapes CSV formulas", async ({ page }) => {
     await page.context().clearCookies();
     await page.goto("/auth/login?redirect=//evil.example");
-    await page.getByLabel("Email Address").fill("ceo@thetdd.org");
-    await page.getByLabel("Password").fill("TDD-Admin-Local-2026!");
+    await page.getByLabel("Email Address").fill("superadmin@thetdd.online");
+    await page.getByLabel("Password").fill("TDD-SuperAdmin-2026!");
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(page).toHaveURL(/^http:\/\/127\.0\.0\.1:\d+\/admin$/);
 

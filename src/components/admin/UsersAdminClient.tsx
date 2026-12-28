@@ -1,45 +1,151 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Check, Copy, KeyRound, Mail, RefreshCw, Search } from "lucide-react";
 import {
   ALL_PRIMARY_ROLES,
   canActorAssignRole,
+  canResetCredentialsAndOnboard,
   getRoleDisplayName,
   normalizeRoleSlug,
 } from "@/lib/rbac";
-import type { RoleSlug, UserProfile } from "@/lib/types";
+import type { OnboardingStatus, RoleSlug, UserProfile } from "@/lib/types";
+
+function generateClientPassword(): string {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghjkmnpqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "!@#$%";
+  const all = upper + lower + digits + symbols;
+  const arr = new Uint32Array(14);
+  crypto.getRandomValues(arr);
+  const chars = [
+    upper[arr[0] % upper.length],
+    lower[arr[1] % lower.length],
+    digits[arr[2] % digits.length],
+    symbols[arr[3] % symbols.length],
+  ];
+  for (let i = 4; i < 14; i++) {
+    chars.push(all[arr[i] % all.length]);
+  }
+  return chars.join("");
+}
 
 export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; actorRole: RoleSlug }) {
   const router = useRouter();
+  const isSuperAdmin = canResetCredentialsAndOnboard(actorRole);
+  const assignableRoles = ALL_PRIMARY_ROLES.filter((r) => canActorAssignRole(actorRole, r));
+  const canCreateAny = assignableRoles.length > 0;
+
+  // Filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  // Onboarding / Create User Form
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
-  const [roleSlug, setRoleSlug] = useState<RoleSlug>("author");
+  const [roleSlug, setRoleSlug] = useState<RoleSlug>(
+    assignableRoles.includes("author") ? "author" : (assignableRoles[0] ?? "author")
+  );
   const [title, setTitle] = useState("");
+  const [department, setDepartment] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
+  const [sendEmail, setSendEmail] = useState(true);
+  const [includeTempPasswordInEmail, setIncludeTempPasswordInEmail] = useState(true);
+
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [issuedCredentials, setIssuedCredentials] = useState<{
+    email: string;
+    password: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
 
-  const assignableRoles = ALL_PRIMARY_ROLES.filter((r) => canActorAssignRole(actorRole, r));
+  const filteredUsers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return users.filter((u) => {
+      const nRole = normalizeRoleSlug(u.roleSlug);
+      const onb: OnboardingStatus = u.onboardingStatus ?? "completed";
+      if (roleFilter !== "all" && nRole !== roleFilter) return false;
+      if (statusFilter !== "all" && onb !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        u.fullName.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        (u.department ?? "").toLowerCase().includes(q) ||
+        (u.phoneNumber ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [users, searchQuery, roleFilter, statusFilter]);
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSaveOrOnboard = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg(null);
-    const res = await fetch("/api/admin/users", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, fullName, roleSlug, title, isActive: true, password }),
-    });
-    const data = (await res.json()) as { error?: string };
-    if (!res.ok) {
-      setMsg(data.error || "Unable to save user.");
-      return;
+    setIssuedCredentials(null);
+    setBusy(true);
+    try {
+      if (isSuperAdmin) {
+        const res = await fetch("/api/admin/users/onboard", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email,
+            fullName,
+            roleSlug,
+            title,
+            department,
+            phoneNumber,
+            password: password || undefined,
+            sendEmail,
+            includeTempPasswordInEmail,
+          }),
+        });
+        const data = (await res.json()) as {
+          error?: string;
+          temporaryPassword?: string;
+          emailStatus?: string;
+          user?: UserProfile;
+        };
+        if (!res.ok || !data.user) {
+          setMsg(data.error || "Unable to onboard user.");
+          return;
+        }
+        if (data.temporaryPassword) {
+          setIssuedCredentials({ email: data.user.email, password: data.temporaryPassword });
+        }
+        setMsg(
+          data.emailStatus === "sent"
+            ? `Onboarded ${data.user.fullName} and sent credentials by email.`
+            : `Onboarded ${data.user.fullName} and generated temporary credentials.`
+        );
+      } else {
+        const res = await fetch("/api/admin/users", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, fullName, roleSlug, title, department, phoneNumber, isActive: true, password }),
+        });
+        const data = (await res.json()) as { error?: string };
+        if (!res.ok) {
+          setMsg(data.error || "Unable to save user.");
+          return;
+        }
+        setMsg("User account saved.");
+      }
+
+      setEmail("");
+      setFullName("");
+      setTitle("");
+      setDepartment("");
+      setPhoneNumber("");
+      setPassword("");
+      router.refresh();
+    } finally {
+      setBusy(false);
     }
-    setMsg("User account saved.");
-    setEmail("");
-    setFullName("");
-    setTitle("");
-    setPassword("");
-    router.refresh();
   };
 
   const changeRole = async (u: UserProfile, nextRole: RoleSlug) => {
@@ -88,72 +194,328 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
     router.refresh();
   };
 
+  const quickResetCredentials = async (u: UserProfile) => {
+    setMsg(null);
+    setIssuedCredentials(null);
+    const res = await fetch(`/api/admin/users/${u.id}/reset-credentials`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sendEmail: true, requirePasswordChange: true }),
+    });
+    const data = (await res.json()) as { error?: string; temporaryPassword?: string; emailStatus?: string };
+    if (!res.ok) {
+      setMsg(data.error || "Unable to reset credentials.");
+      return;
+    }
+    if (data.temporaryPassword) {
+      setIssuedCredentials({ email: u.email, password: data.temporaryPassword });
+    }
+    setMsg(
+      data.emailStatus === "sent"
+        ? `Credentials reset and emailed to ${u.email}.`
+        : `Temporary password generated for ${u.email}.`
+    );
+    router.refresh();
+  };
+
+  const copyCreds = async () => {
+    if (!issuedCredentials) return;
+    try {
+      await navigator.clipboard.writeText(
+        `Email: ${issuedCredentials.email}\nPassword: ${issuedCredentials.password}`
+      );
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
   return (
-    <div className="space-y-8 text-[#111111]">
+    <div className="space-y-6 text-[#111111]">
       <div className="border-b border-[#2C1E12] pb-4">
         <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Users &amp; Permissions</h1>
       </div>
 
-      <form onSubmit={handleSave} className="border border-[#4A3522] bg-[#E4DDD0] p-6 grid gap-3 sm:grid-cols-3">
-        <input required type="email" placeholder="Email *" value={email} onChange={(e) => setEmail(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
-        <input required placeholder="Full Name *" value={fullName} onChange={(e) => setFullName(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
-        <select value={roleSlug} onChange={(e) => setRoleSlug(e.target.value as RoleSlug)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs">
-          {assignableRoles.map((r) => (
+      {/* Issued Credentials Banner */}
+      {issuedCredentials && (
+        <div className="border-2 border-[#2C1E12] bg-[#EDE7DB] p-4 space-y-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold uppercase tracking-wider text-[#111111]">
+              Issued Credentials (Shown Once)
+            </span>
+            <button
+              type="button"
+              onClick={copyCreds}
+              className="inline-flex items-center gap-1 border border-[#4A3522] bg-[#E4DDD0] px-2.5 py-1 text-[11px] font-bold uppercase hover:bg-[#DCD3C4]"
+            >
+              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <p>
+            <strong>Email:</strong> {issuedCredentials.email} · <strong>Password:</strong>{" "}
+            <code className="border border-[#4A3522] bg-[#E4DDD0] px-2 py-0.5 font-mono font-bold">
+              {issuedCredentials.password}
+            </code>
+          </p>
+        </div>
+      )}
+
+      {/* Super Admin Onboarding / Operations User Form */}
+      {canCreateAny && (
+        <form onSubmit={handleSaveOrOnboard} className="border border-[#4A3522] bg-[#E4DDD0] p-5 sm:p-6 space-y-4">
+          <h2 className="border-b border-[#2C1E12] pb-2 text-base font-bold tracking-wider text-[#111111] uppercase">
+            {isSuperAdmin ? "Onboard User & Issue Credentials" : "Create / Update User"}
+          </h2>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <input
+              required
+              type="email"
+              placeholder="Email *"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
+            />
+            <input
+              required
+              placeholder="Full Name *"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
+            />
+            <select
+              value={roleSlug}
+              onChange={(e) => setRoleSlug(e.target.value as RoleSlug)}
+              className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-semibold uppercase"
+            >
+              {assignableRoles.map((r) => (
+                <option key={r} value={r}>
+                  {getRoleDisplayName(r)}
+                </option>
+              ))}
+            </select>
+            <input
+              placeholder="Title / Designation"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
+            />
+            <input
+              placeholder="Department"
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+              className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
+            />
+            <input
+              type="tel"
+              placeholder="Phone Number"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-12 items-center">
+            <div className="sm:col-span-5 flex gap-2">
+              <input
+                type="text"
+                minLength={10}
+                placeholder={isSuperAdmin ? "Temporary Password (blank = auto-generate)" : "Initial Password (10+ chars)"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="flex-1 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-mono"
+              />
+              {isSuperAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setPassword(generateClientPassword())}
+                  className="inline-flex items-center gap-1 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-[11px] font-bold uppercase hover:bg-[#DCD3C4]"
+                >
+                  <RefreshCw className="h-3 w-3" /> Generate
+                </button>
+              )}
+            </div>
+
+            {isSuperAdmin && (
+              <div className="sm:col-span-4 flex flex-wrap gap-4 text-xs">
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} />
+                  Send onboarding email
+                </label>
+                {sendEmail && (
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={includeTempPasswordInEmail}
+                      onChange={(e) => setIncludeTempPasswordInEmail(e.target.checked)}
+                    />
+                    Include password
+                  </label>
+                )}
+              </div>
+            )}
+
+            <div className={isSuperAdmin ? "sm:col-span-3 flex justify-end" : "sm:col-span-7 flex justify-end"}>
+              <button
+                type="submit"
+                disabled={busy}
+                className="inline-flex items-center gap-1.5 border border-[#2C1E12] bg-[#2C1E12] px-4 py-2 text-xs font-bold text-[#EDE7DB] uppercase hover:bg-[#111111]"
+              >
+                {isSuperAdmin && <Mail className="h-3.5 w-3.5" />}
+                {busy
+                  ? "Saving..."
+                  : isSuperAdmin
+                    ? "Onboard & Issue Credentials"
+                    : "Create / Update User"}
+              </button>
+            </div>
+          </div>
+
+          {msg && (
+            <p role="status" className="text-xs font-bold text-[#111111]">
+              {msg}
+            </p>
+          )}
+        </form>
+      )}
+
+      {!canCreateAny && msg && (
+        <p role="status" className="border border-[#4A3522] bg-[#E4DDD0] p-3 text-xs font-bold text-[#111111]">
+          {msg}
+        </p>
+      )}
+
+      {/* Search & Filter Strip */}
+      <div className="flex flex-wrap items-center gap-3 border border-[#4A3522] bg-[#E4DDD0] p-3">
+        <div className="relative flex-1 min-w-52">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#4A3522]" />
+          <input
+            type="search"
+            placeholder="Search users by name, email, department, phone..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full border border-[#4A3522] bg-[#EDE7DB] py-1.5 pl-8 pr-3 text-xs"
+          />
+        </div>
+        <select
+          aria-label="Filter by role"
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value)}
+          className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-1.5 text-xs font-semibold uppercase"
+        >
+          <option value="all">All Roles ({users.length})</option>
+          {ALL_PRIMARY_ROLES.map((r) => (
             <option key={r} value={r}>
               {getRoleDisplayName(r)}
             </option>
           ))}
         </select>
-        <input placeholder="Title / Desk" value={title} onChange={(e) => setTitle(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
-        <input type="password" minLength={10} placeholder="Initial Password (10+ chars)" value={password} onChange={(e) => setPassword(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
-        <button type="submit" className="border border-[#2C1E12] bg-[#2C1E12] px-4 py-2 text-xs font-bold text-[#EDE7DB] uppercase hover:bg-[#111111]">
-          Create / Update User
-        </button>
-        {msg && <p role="status" className="sm:col-span-3 text-xs font-bold text-[#111111]">{msg}</p>}
-      </form>
+        <select
+          aria-label="Filter by onboarding status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-1.5 text-xs font-semibold uppercase"
+        >
+          <option value="all">All Onboarding</option>
+          <option value="completed">Completed</option>
+          <option value="invited">Invited</option>
+          <option value="in_progress">In Progress</option>
+          <option value="pending">Pending</option>
+        </select>
+      </div>
 
+      {/* Directory List — Clickable Names open Profile Page */}
       <div className="border border-[#4A3522] bg-[#E4DDD0] divide-y divide-[#4A3522]/25">
-        {users.map((u) => {
-          const canManageRow = canActorAssignRole(actorRole, u.roleSlug);
-          const normalizedUserRole = normalizeRoleSlug(u.roleSlug);
-          return (
-            <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
-              <div>
-                <p className="font-bold text-[#111111]">
-                  {u.fullName}{" "}
-                  {!u.isActive && <span className="ml-1 border border-[#7A1F1F] bg-[#F2DFDB] px-1.5 py-0.5 text-[10px] text-[#4A1212] uppercase">Inactive</span>}
-                </p>
-                <p className="text-[#4A3522]">{u.email} {u.title ? `· ${u.title}` : ""}</p>
-              </div>
-              {canManageRow ? (
-                <div className="flex items-center gap-2">
-                  <select
-                    value={normalizedUserRole}
-                    onChange={(e) => changeRole(u, e.target.value as RoleSlug)}
-                    className="border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-1 text-xs font-bold uppercase"
-                  >
-                    {assignableRoles.map((r) => (
-                      <option key={r} value={r}>
-                        {getRoleDisplayName(r)}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => toggleActive(u)}
-                    className="border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-1 text-[11px] font-bold text-[#111111] uppercase hover:bg-[#2C1E12] hover:text-[#EDE7DB]"
-                  >
-                    {u.isActive ? "Deactivate" : "Activate"}
-                  </button>
+        {filteredUsers.length === 0 ? (
+          <p className="p-5 text-xs text-[#4A3522]">No matching user accounts.</p>
+        ) : (
+          filteredUsers.map((u) => {
+            const canManageRow = canActorAssignRole(actorRole, u.roleSlug);
+            const normalizedUserRole = normalizeRoleSlug(u.roleSlug);
+            const onboarding = u.onboardingStatus ?? "completed";
+            return (
+              <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/admin/users/${u.id}`}
+                      className="font-bold text-[#111111] underline hover:text-[#4A3522]"
+                    >
+                      {u.fullName}
+                    </Link>
+                    <span className="border border-[#4A3522]/60 bg-[#EDE7DB] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#2C1E12]">
+                      {onboarding.replace(/_/g, " ")}
+                    </span>
+                    {u.mustChangePassword && (
+                      <span className="border border-[#2C1E12] bg-[#DCD3C4] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#111111]">
+                        Password Reset Pending
+                      </span>
+                    )}
+                    {!u.isActive && (
+                      <span className="border border-[#7A1F1F] bg-[#F2DFDB] px-1.5 py-0.5 text-[10px] text-[#4A1212] uppercase">
+                        Inactive
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[#4A3522] truncate">
+                    {u.email}
+                    {u.department ? ` · ${u.department}` : ""}
+                    {u.phoneNumber ? ` · ${u.phoneNumber}` : ""}
+                  </p>
                 </div>
-              ) : (
-                <span className="border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-1 text-[11px] font-bold text-[#4A3522] uppercase">
-                  {getRoleDisplayName(u.roleSlug)} (CEO / COO Only)
-                </span>
-              )}
-            </div>
-          );
-        })}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/admin/users/${u.id}`}
+                    className="border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-1 text-[11px] font-bold text-[#111111] uppercase hover:bg-[#DCD3C4]"
+                  >
+                    Profile
+                  </Link>
+
+                  {isSuperAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => void quickResetCredentials(u)}
+                      className="inline-flex items-center gap-1 border border-[#2C1E12] bg-[#EDE7DB] px-2.5 py-1 text-[11px] font-bold text-[#111111] uppercase hover:bg-[#2C1E12] hover:text-[#EDE7DB]"
+                    >
+                      <KeyRound className="h-3 w-3" /> Reset Password
+                    </button>
+                  )}
+
+                  {canManageRow ? (
+                    <>
+                      <select
+                        aria-label={`Role for ${u.fullName}`}
+                        value={normalizedUserRole}
+                        onChange={(e) => changeRole(u, e.target.value as RoleSlug)}
+                        className="border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-1 text-xs font-bold uppercase"
+                      >
+                        {assignableRoles.map((r) => (
+                          <option key={r} value={r}>
+                            {getRoleDisplayName(r)}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => toggleActive(u)}
+                        className="border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-1 text-[11px] font-bold text-[#111111] uppercase hover:bg-[#2C1E12] hover:text-[#EDE7DB]"
+                      >
+                        {u.isActive ? "Deactivate" : "Activate"}
+                      </button>
+                    </>
+                  ) : (
+                    <span className="border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-1 text-[11px] font-bold text-[#4A3522] uppercase">
+                      {getRoleDisplayName(u.roleSlug)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
       </div>
     </div>
   );

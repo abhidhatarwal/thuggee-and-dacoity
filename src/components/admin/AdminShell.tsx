@@ -14,6 +14,7 @@ import {
   Mail,
   Menu,
   Settings,
+  User,
   Users,
   X,
 } from "lucide-react";
@@ -42,6 +43,12 @@ const ADMIN_WORKSPACES: WorkspaceDef[] = [
     label: "Overview",
     icon: LayoutDashboard,
     tabs: [{ label: "Overview", href: "/admin", moduleKey: "overview" }],
+  },
+  {
+    id: "profile",
+    label: "My Profile",
+    icon: User,
+    tabs: [{ label: "My Profile", href: "/admin/profile", moduleKey: "overview" }],
   },
   {
     id: "articles",
@@ -153,6 +160,7 @@ export function AdminShell({
 
   const isRouteHidden =
     pathname !== "/admin" &&
+    pathname !== "/admin/profile" &&
     pathname !== "/admin/settings" &&
     roleVisibility.hiddenPages.some((href) => pathname?.startsWith(href));
 
@@ -174,14 +182,14 @@ export function AdminShell({
           </Link>
         </div>
 
-        <div className="shrink-0 text-right">
-          <p className="text-xs sm:text-sm font-bold text-[#111111] leading-tight">
+        <Link href="/admin/profile" className="shrink-0 text-right group">
+          <p className="text-xs sm:text-sm font-bold text-[#111111] leading-tight group-hover:underline">
             {user.fullName}
           </p>
           <p className="mt-0.5 text-[10px] sm:text-[11px] font-bold tracking-wider text-[#4A3522] uppercase leading-tight">
             {getRolePortalLabel(user.roleSlug)}
           </p>
-        </div>
+        </Link>
       </header>
 
       {/* Fixed Sidebar + Independently Scrollable Workspace */}
@@ -235,6 +243,22 @@ export function AdminShell({
         </aside>
 
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          {pathname !== "/admin/profile" &&
+            (user.onboardingStatus && user.onboardingStatus !== "completed" || user.mustChangePassword) && (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-[#2C1E12] bg-[#E4DDD0] px-4 py-2.5 text-xs">
+                <span className="font-bold text-[#111111]">
+                  {user.mustChangePassword
+                    ? "Password update & onboarding profile pending."
+                    : "Institutional onboarding profile incomplete."}
+                </span>
+                <Link
+                  href="/admin/profile"
+                  className="border border-[#2C1E12] bg-[#2C1E12] px-3 py-1 text-[11px] font-bold text-[#EDE7DB] uppercase hover:bg-[#111111]"
+                >
+                  Complete Profile →
+                </Link>
+              </div>
+            )}
           {!isRouteHidden && activeWorkspace && activeWorkspace.visibleTabs.length > 1 && (
             <nav
               aria-label="Workspace Sections"

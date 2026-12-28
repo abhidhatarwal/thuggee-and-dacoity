@@ -270,3 +270,72 @@ export const siteSettingsUpdateSchema = z.object({
   newsletterDoubleOptIn: z.boolean().default(true),
   portalVisibility: z.record(z.string(), z.unknown()).optional(),
 });
+
+const phoneField = z
+  .string()
+  .trim()
+  .max(40)
+  .regex(/^[+\d\s().-]*$/, "Phone number may contain digits, spaces, +, -, and parentheses only.")
+  .optional()
+  .or(z.literal(""));
+
+export const profileSelfUpdateSchema = z.object({
+  fullName: z.string().trim().min(2, "Full name is required.").max(120),
+  title: z.string().trim().max(160).optional().or(z.literal("")),
+  department: z.string().trim().max(160).optional().or(z.literal("")),
+  phoneNumber: phoneField,
+  alternatePhone: phoneField,
+  location: z.string().trim().max(160).optional().or(z.literal("")),
+  timezone: z.string().trim().max(80).optional().or(z.literal("")),
+  organisation: z.string().trim().max(180).optional().or(z.literal("")),
+  qualifications: z.string().trim().max(500).optional().or(z.literal("")),
+  expertiseAreas: z.string().trim().max(500).optional().or(z.literal("")),
+  bio: z.string().trim().max(2500).optional().or(z.literal("")),
+  linkedinUrl: safeExternalUrlField,
+  websiteUrl: safeExternalUrlField,
+  emergencyContactName: z.string().trim().max(120).optional().or(z.literal("")),
+  emergencyContactPhone: phoneField,
+  completeOnboarding: z.boolean().optional(),
+  newPassword: strongPasswordSchema.optional().or(z.literal("")),
+});
+
+export const allRoleEnum = z.enum([
+  "super_admin",
+  "ceo",
+  "coo",
+  "operations",
+  "research",
+  "outreach",
+  "publications",
+  "editor",
+  "author",
+  "reader",
+  "admin",
+  "researcher",
+  "subscriber",
+]);
+
+export const adminProfileUpdateSchema = profileSelfUpdateSchema.extend({
+  roleSlug: allRoleEnum.optional(),
+  isActive: z.boolean().optional(),
+  onboardingStatus: z.enum(["pending", "invited", "in_progress", "completed"]).optional(),
+  mustChangePassword: z.boolean().optional(),
+});
+
+export const superAdminOnboardSchema = z.object({
+  email: z.string().trim().email("Valid email address is required."),
+  fullName: z.string().trim().min(2, "Full name is required.").max(120),
+  roleSlug: allRoleEnum,
+  title: z.string().trim().max(160).optional().or(z.literal("")),
+  department: z.string().trim().max(160).optional().or(z.literal("")),
+  phoneNumber: phoneField,
+  password: strongPasswordSchema.optional().or(z.literal("")),
+  sendEmail: z.boolean().default(true),
+  includeTempPasswordInEmail: z.boolean().default(true),
+});
+
+export const superAdminResetCredentialsSchema = z.object({
+  newPassword: strongPasswordSchema.optional().or(z.literal("")),
+  sendEmail: z.boolean().default(true),
+  requirePasswordChange: z.boolean().default(true),
+});

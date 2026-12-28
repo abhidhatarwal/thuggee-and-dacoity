@@ -12,7 +12,7 @@ import {
   type PortalVisibilityMap,
   type StaffRoleKey,
 } from "@/lib/portal-visibility";
-import { canAccessAdminModule, getRoleDisplayName, isExecutiveRole } from "@/lib/rbac";
+import { canAccessAdminModule, getRoleDisplayName, isSuperAdminRole } from "@/lib/rbac";
 import type { RoleSlug, SiteSettings } from "@/lib/types";
 
 export function SettingsAdminClient({
@@ -27,17 +27,17 @@ export function SettingsAdminClient({
     ...initialSettings,
     portalVisibility: normalizePortalVisibility(initialSettings.portalVisibility),
   }));
+  const isSuperAdmin = isSuperAdminRole(actorRole);
   const [selectedRole, setSelectedRole] = useState<StaffRoleKey>(
-    isExecutiveRole(actorRole) ? "editor" : "author"
+    isSuperAdmin ? "ceo" : "editor"
   );
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const portalVisibility: PortalVisibilityMap = normalizePortalVisibility(form.portalVisibility);
-  const editableRoles: StaffRoleKey[] =
-    isExecutiveRole(actorRole)
-      ? STAFF_ROLE_KEYS
-      : STAFF_ROLE_KEYS.filter((r) => r !== "ceo" && r !== "coo");
+  const editableRoles: StaffRoleKey[] = isSuperAdmin
+    ? STAFF_ROLE_KEYS
+    : STAFF_ROLE_KEYS.filter((r) => r !== "super_admin" && r !== "ceo" && r !== "coo" && r !== "operations");
 
   const updateField = <K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -57,7 +57,7 @@ export function SettingsAdminClient({
 
   const togglePortalPage = (roleKey: StaffRoleKey, href: string) => {
     if (href === "/admin") return;
-    if ((roleKey === "ceo" || roleKey === "coo") && href === "/admin/settings") return;
+    if (roleKey === "super_admin" && (href === "/admin/settings" || href === "/admin/users")) return;
     const next = normalizePortalVisibility(portalVisibility);
     const currentHidden = new Set(next[roleKey].hiddenPages);
     if (currentHidden.has(href)) {
@@ -207,7 +207,9 @@ export function SettingsAdminClient({
           </h3>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {roleNavCandidates.map((item) => {
-              const isLocked = (selectedRole === "ceo" || selectedRole === "coo") && item.href === "/admin/settings";
+              const isLocked =
+                selectedRole === "super_admin" &&
+                (item.href === "/admin/settings" || item.href === "/admin/users");
               const isVisible = !activeRoleConfig.hiddenPages.includes(item.href);
               return (
                 <label

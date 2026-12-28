@@ -10,6 +10,7 @@ export {
   getRoleDisplayName,
   getRolePortalLabel,
   canAccessAdminModule,
+  isSuperAdminRole,
   isExecutiveRole,
   isAuthorRole,
   isReaderRole,
@@ -19,7 +20,9 @@ export {
   canApproveOrPublishArticle,
   canManageSiteAdministration,
   canManageEditorialMembers,
+  canResetCredentialsAndOnboard,
   canActorAssignRole,
+  canActorEditProfile,
   canManageUsersAndAudit,
   canTransitionArticleStatus,
   type AdminModuleKey,
@@ -31,6 +34,24 @@ export {
   sanitizeInternalRedirectPath,
 } from "./url-safety";
 // ----------------------------------------------------------------------------
+export function generateStrongTemporaryPassword(length = 14): string {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghjkmnpqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "!@#$%";
+  const all = upper + lower + digits + symbols;
+  const pick = (pool: string) => pool[crypto.randomInt(pool.length)];
+  const chars = [pick(upper), pick(lower), pick(digits), pick(symbols)];
+  while (chars.length < Math.max(12, length)) {
+    chars.push(pick(all));
+  }
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join("");
+}
+
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = crypto.scryptSync(password, salt, 64).toString("hex");
