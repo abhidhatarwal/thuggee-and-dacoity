@@ -16,8 +16,7 @@ export default async function AdminAuditLogsPage() {
   return (
     <div className="space-y-6 text-[#111111]">
       <div className="border-b border-[#2C1E12] pb-4">
-        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Security &amp; Editorial Audit Logs</h1>
-        <p className="text-xs text-[#4A3522]">Immutable log of administrative mutations, logins, and workflow decisions.</p>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Audit Logs</h1>
       </div>
 
       <div className="overflow-x-auto border border-[#4A3522] bg-[#EDE7DB]">

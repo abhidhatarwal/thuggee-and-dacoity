@@ -1567,8 +1567,8 @@ Demonstration profiles, events, and datasets marked as demonstration items exist
       "The Thuggee and Dacoity Department (TDD) is an independent intellectual institution dedicated to geopolitical analysis, strategic affairs, security studies, economic developments, technology, history, and contemporary global affairs. TDD operates independently and does not represent any government, political party, intelligence agency, or law-enforcement organisation.",
     footerDescription:
       "An independent research and strategic analysis institution dedicated to evidence-based inquiry across geopolitics, international relations, economics, history, and global affairs.",
-    contactEmail: "contact@thetdd.online",
-    pressEmail: "media@thetdd.online",
+    contactEmail: "contact@thetdd.org",
+    pressEmail: "media@thetdd.org",
     locationLabel: "Independent International Research Desk",
     logoLightUrl: "/tdd-mark.png",
     logoDarkUrl: "/tdd-mark.png",

@@ -62,7 +62,7 @@ export function NewsletterAdminClient({
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#4A3522] pb-4">
         <div>
-          <h1 className="font-serif-display text-2xl font-bold text-[#111111]">Newsletter Management</h1>
+          <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Dispatch Registry</h1>
           <p className="text-xs text-[#4A3522]">
             {subscribers.filter((s) => s.status === "active").length} active ·{" "}
             {subscribers.filter((s) => s.status === "pending_verification").length} pending verification

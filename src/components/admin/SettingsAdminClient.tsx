@@ -118,10 +118,7 @@ export function SettingsAdminClient({
     <form onSubmit={handleSave} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#4A3522] pb-4">
         <div>
-          <h1 className="font-serif-display text-2xl font-bold text-[#111111]">General Settings</h1>
-          <p className="text-xs text-[#4A3522]">
-            Configure institutional branding, social links, SEO defaults, and per-profile portal visibility.
-          </p>
+          <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">General Settings</h1>
         </div>
         <button
           type="submit"
@@ -142,12 +139,9 @@ export function SettingsAdminClient({
       <div id="overview-visibility" className="space-y-5 border border-[#4A3522] bg-[#E4DDD0] p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#4A3522]/40 pb-3">
           <div>
-            <h2 className="font-serif-display text-lg font-bold text-[#111111]">
-              Profile Overview &amp; Portal Section Visibility
+            <h2 className="text-base font-bold tracking-wider text-[#111111] uppercase">
+              Profile Visibility
             </h2>
-            <p className="text-xs text-[#4A3522]">
-              Choose which Overview summary blocks and Portal navigation pages are shown or hidden for each institutional profile.
-            </p>
           </div>
           <button
             type="button"
@@ -213,11 +207,8 @@ export function SettingsAdminClient({
         {/* Sidebar Portal Pages Checkboxes */}
         <div className="space-y-2 pt-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#2C1E12]">
-            Portal Navigation Sections ({getRoleDisplayName(selectedRole)})
+            Visible Portal Sections ({getRoleDisplayName(selectedRole)})
           </h3>
-          <p className="text-[11px] text-[#4A3522]">
-            Uncheck any section below to hide that page from the {getRoleDisplayName(selectedRole)} sidebar and quick actions.
-          </p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {roleNavCandidates.map((item) => {
               const isLocked = (selectedRole === "ceo" || selectedRole === "coo") && item.href === "/admin/settings";

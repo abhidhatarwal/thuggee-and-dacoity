@@ -40,10 +40,7 @@ export function EditorialReviewClient({
   return (
     <div className="space-y-8">
       <div className="border-b border-[#4A3522] pb-4">
-        <h1 className="font-serif-display text-2xl font-bold text-[#111111]">Editorial Review Queue</h1>
-        <p className="text-xs text-[#4A3522]">
-          Structured 8-stage editorial workflow with role-based permissions and immutable review log.
-        </p>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Editorial Review Queue</h1>
       </div>
 
       {msg && (
@@ -55,7 +52,7 @@ export function EditorialReviewClient({
           <div key={a.id} className="border border-[#4A3522] bg-[#E4DDD0] p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-serif-display text-lg font-bold text-[#111111]">{a.title}</h2>
+                <h2 className="text-base font-bold tracking-wider text-[#111111] uppercase">{a.title}</h2>
                 <p className="text-xs text-[#4A3522]">{a.authorName} · {a.categoryName}</p>
               </div>
               <span className="border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-1 text-[11px] font-semibold uppercase">

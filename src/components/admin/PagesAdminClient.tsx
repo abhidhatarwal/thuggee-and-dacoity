@@ -45,8 +45,7 @@ export function PagesAdminClient({ pages }: { pages: WebsitePage[] }) {
   return (
     <div className="space-y-6">
       <div className="border-b border-[#4A3522] pb-4">
-        <h1 className="font-serif-display text-2xl font-bold text-[#111111]">Website Pages</h1>
-        <p className="text-xs text-[#4A3522]">Manage institutional and legal policy pages.</p>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Website Pages</h1>
       </div>
 
       <div className="flex flex-wrap gap-2">

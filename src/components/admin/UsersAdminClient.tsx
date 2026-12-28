@@ -106,11 +106,6 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
     <div className="space-y-8 text-[#111111]">
       <div className="border-b border-[#2C1E12] pb-4">
         <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Users &amp; Permissions</h1>
-        <p className="mt-1 text-xs text-[#4A3522]">
-          {isExec
-            ? "Executive governance (CEO / COO): manage all 9 institutional profiles, including Operations and Executive accounts."
-            : "Operations access: add or manage Research Chief, Outreach Chief, Publications Chief, Editor, Author, and Reader accounts."}
-        </p>
       </div>
 
       {/* 9 Active Access Profiles Reference */}

@@ -22,8 +22,7 @@ export default async function AdminAnalyticsPage() {
   return (
     <div className="space-y-8 text-[#111111]">
       <div className="border-b border-[#2C1E12] pb-4">
-        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Privacy-Conscious Analytics</h1>
-        <p className="text-xs text-[#4A3522]">Aggregated traffic, publication downloads, and topic interest without PII tracking.</p>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Site Analytics</h1>
       </div>
 
       <div className="grid border border-[#4A3522] bg-[#E4DDD0] sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#4A3522]/35">

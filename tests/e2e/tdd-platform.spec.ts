@@ -357,7 +357,7 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await page.getByLabel(/Subject/i).fill("Research Desk Briefing Note");
     await page.getByLabel(/Message/i).fill("Please find our upcoming briefing call details attached.");
     await page.getByRole("button", { name: "Send Official Email" }).click();
-    await expect(page.getByRole("status")).toContainText(/Dispatch logged|Email dispatched/i);
+    await expect(page.getByRole("status")).toContainText(/Email dispatch recorded|Dispatch logged|Email dispatched/i);
     await expect(page.getByText("Research Desk Briefing Note")).toBeVisible();
 
     // 3. Operations Chief manages Authors/Chiefs/Settings, blocked from CEO/COO/Operations escalation & Audit Logs/Org Chart

@@ -25,13 +25,13 @@ export default async function ContactPage() {
 
       <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8 grid gap-10 lg:grid-cols-12">
         <div className="lg:col-span-7 border border-[#8A7359] bg-[#EDE7DB] p-6 sm:p-8">
-          <h2 className="font-serif-display text-2xl font-bold text-[#2C1E12] mb-5">Send an Enquiry</h2>
+          <h2 className="mb-5 text-lg font-bold tracking-wider text-[#2C1E12] uppercase">Send an Enquiry</h2>
           <ContactForm />
         </div>
 
         <aside className="lg:col-span-5 space-y-6">
           <div className="border border-[#8A7359] bg-[#E4DDD0] p-6">
-            <h2 className="font-serif-display text-xl font-bold text-[#2C1E12]">Direct Correspondence</h2>
+            <h2 className="text-base font-bold tracking-wider text-[#2C1E12] uppercase">Direct Correspondence</h2>
             <div className="mt-4 space-y-3 text-sm text-[#3B2E22]">
               <p className="flex items-center gap-2">
                 <Mail className="h-4 w-4 text-[#4A3522]" />

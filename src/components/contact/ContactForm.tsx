@@ -50,7 +50,7 @@ export function ContactForm() {
       }
       setFeedback({
         type: "success",
-        message: "Your enquiry has been recorded and a confirmation notice has been prepared.",
+        message: "Thank you. Your enquiry has been recorded.",
       });
       setFullName("");
       setEmail("");

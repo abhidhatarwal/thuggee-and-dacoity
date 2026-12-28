@@ -31,7 +31,7 @@ export default async function ResearchIndexPage() {
         <div className="grid gap-10 lg:grid-cols-12">
           <aside className="order-2 min-w-0 space-y-6 lg:order-1 lg:col-span-4">
             <div className="border-t-2 border-[#2C1E12] border-x border-b border-x-[#8A7359] border-b-[#8A7359] bg-[#EDE7DB] p-6">
-              <h2 className="font-serif-display text-xl font-bold text-[#2C1E12]">
+              <h2 className="text-base font-bold tracking-wider text-[#2C1E12] uppercase">
                 Research Programmes
               </h2>
               <ul className="mt-4 space-y-2.5 text-sm">

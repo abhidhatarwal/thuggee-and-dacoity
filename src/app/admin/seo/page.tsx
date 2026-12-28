@@ -19,10 +19,7 @@ export default async function AdminSeoPage() {
   return (
     <div className="space-y-8 text-[#111111]">
       <div className="border-b border-[#2C1E12] pb-4">
-        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">SEO &amp; Discoverability Management</h1>
-        <p className="text-xs text-[#4A3522]">
-          XML Sitemap (`/sitemap.xml`), Robots (`/robots.txt`), RSS (`/rss.xml`), and article indexability controls.
-        </p>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">SEO Management</h1>
       </div>
 
       <div className="border border-[#4A3522] bg-[#E4DDD0] p-6 space-y-2 text-xs">

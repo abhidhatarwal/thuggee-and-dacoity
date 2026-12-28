@@ -22,10 +22,7 @@ export function EnquiriesAdminClient({ enquiries }: { enquiries: ContactEnquiry[
   return (
     <div className="space-y-6">
       <div className="border-b border-[#4A3522] pb-4">
-        <h1 className="font-serif-display text-2xl font-bold text-[#111111]">Contact Enquiries</h1>
-        <p className="text-xs text-[#4A3522]">
-          Private administrative inbox for submitted institutional enquiries with automated desk routing.
-        </p>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Contact Enquiries</h1>
       </div>
 
       <div className="space-y-4">
@@ -51,7 +48,7 @@ export function EnquiriesAdminClient({ enquiries }: { enquiries: ContactEnquiry[
                         {desk.deskLabel} ({desk.email})
                       </span>
                     </div>
-                    <h2 className="font-serif-display mt-1.5 text-lg font-bold text-[#111111]">{e.subject}</h2>
+                    <h2 className="mt-1.5 text-base font-bold tracking-wider text-[#111111] uppercase">{e.subject}</h2>
                     <p className="text-[#4A3522]">
                       {e.fullName} ({e.email}){e.organisation ? ` · ${e.organisation}` : ""} · {formatInstitutionalDate(e.createdAt)}
                     </p>

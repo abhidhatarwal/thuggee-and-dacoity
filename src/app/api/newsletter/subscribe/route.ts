@@ -68,10 +68,6 @@ export async function POST(req: Request) {
       message: sub.verificationToken
         ? "Subscription recorded. Please check your email to confirm your subscription."
         : "Subscription active. Welcome to TDD briefings.",
-      verificationUrl:
-        process.env.NODE_ENV !== "production" && sub.verificationToken
-          ? `/api/newsletter/verify?token=${sub.verificationToken}`
-          : undefined,
     },
     { status: 201 }
   );

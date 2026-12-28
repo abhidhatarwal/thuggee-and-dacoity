@@ -40,11 +40,6 @@ export default async function ContributorsPage() {
                     <span className="font-label-meta font-semibold tracking-wider text-[#4A3522] uppercase">
                       {c.roleTitle}
                     </span>
-                    {c.isDemonstration && (
-                      <span className="border border-[#8A7359] bg-[#E4DDD0] px-2 py-0.5 text-[10px] text-[#3B2E22]">
-                        Demonstration
-                      </span>
-                    )}
                   </div>
                   <div className="mt-4 flex items-center gap-3">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-[#2C1E12] text-sm font-bold text-[#EDE7DB]">
@@ -56,7 +51,7 @@ export default async function ContributorsPage() {
                     </div>
                     <div className="min-w-0">
                       <Link href={`/contributors/${c.slug}`}>
-                        <h2 className="font-serif-display text-lg font-bold text-[#2C1E12] hover:text-[#4A3522]">
+                        <h2 className="text-base font-bold tracking-wider text-[#2C1E12] uppercase hover:text-[#4A3522]">
                           {c.fullName}
                         </h2>
                       </Link>

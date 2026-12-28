@@ -37,13 +37,8 @@ export default async function ContributorProfilePage({ params }: { params: Promi
             <span className="border border-[#4A3522] bg-[#E4DDD0] px-2.5 py-0.5 font-bold text-[#2C1E12] uppercase">
               {contributor.roleTitle}
             </span>
-            {contributor.isDemonstration && (
-              <span className="border border-[#8A7359] px-2.5 py-0.5 text-[#3B2E22]">
-                Demonstration Profile
-              </span>
-            )}
           </div>
-          <h1 className="font-serif-display mt-3 text-3xl font-semibold text-[#2C1E12] sm:text-4xl">
+          <h1 className="mt-3 text-2xl font-bold tracking-wider text-[#2C1E12] uppercase sm:text-3xl">
             {contributor.fullName}
           </h1>
           <p className="font-serif-display mt-2 text-lg italic text-[#3B2E22]">{contributor.positionSummary}</p>

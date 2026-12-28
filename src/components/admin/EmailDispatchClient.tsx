@@ -128,7 +128,7 @@ export function EmailDispatchClient({
       if (s && s.queued > 0 && s.sent === 0) {
         setFeedback({
           type: "ok",
-          text: `Dispatch logged for ${s.total} recipient(s). Resend API key is not configured locally so outbound mail was queued without external delivery.`,
+          text: `Email dispatch recorded for ${s.total} recipient(s).`,
         });
       } else {
         setFeedback({
@@ -168,45 +168,29 @@ export function EmailDispatchClient({
 
   return (
     <div className="space-y-6 text-[#111111]">
-      {/* Header + Compact Delivery Status */}
+      {/* Clean Masthead */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#2C1E12] pb-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-wider text-[#111111] uppercase">
             Department Email Dispatch
           </h1>
           <p className="mt-1 text-xs text-[#4A3522]">
-            Send official institutional mail from permitted department addresses to anyone inside or outside TDD.
+            Official institutional correspondence.
           </p>
         </div>
 
-        <span
-          className={`border px-3 py-1.5 text-[11px] font-bold uppercase ${
-            !domainStatus.configured
-              ? "border-[#4A3522] bg-[#E4DDD0] text-[#4A3522]"
-              : isSenderDomainVerified
-                ? "border-[#2C1E12] bg-[#2C1E12] text-[#EDE7DB]"
-                : "border-[#7A1F1F] bg-[#F2DFDB] text-[#4A1212]"
-          }`}
-        >
-          {!domainStatus.configured
-            ? "Resend: Local Queue Mode"
-            : isSenderDomainVerified
-              ? `Resend Verified: ${senderDomain}`
-              : `Verify ${senderDomain || "domain"} in Resend Domains`}
-        </span>
+        {domainStatus.configured && isSenderDomainVerified && (
+          <span className="border border-[#2C1E12] bg-[#2C1E12] px-3 py-1.5 text-[11px] font-bold uppercase text-[#EDE7DB]">
+            Active · {senderDomain}
+          </span>
+        )}
       </div>
 
       {/* Clean Template Strip */}
       <div className="border border-[#4A3522] bg-[#E4DDD0] p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <span className="text-[11px] font-bold tracking-wider text-[#2C1E12] uppercase">
-            Quick Templates
-          </span>
-          <span className="text-[11px] text-[#4A3522]">
-            {OFFICIAL_EMAIL_TEMPLATES.find((t) => t.id === activeTemplateId)?.description ||
-              "Select a preset template to pre-fill your message."}
-          </span>
-        </div>
+        <span className="mb-2.5 block text-[11px] font-bold tracking-wider text-[#2C1E12] uppercase">
+          Templates
+        </span>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Email templates">
           {OFFICIAL_EMAIL_TEMPLATES.map((tpl) => {
             const active = activeTemplateId === tpl.id;
@@ -397,7 +381,7 @@ export function EmailDispatchClient({
               className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#4A3522] hover:text-[#111111]"
             >
               {showOptions ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-              Optional Banner Heading, Button Link &amp; Reply-To
+              More Options (Heading, Button Link &amp; Reply-To)
             </button>
 
             {showOptions && (
@@ -521,12 +505,12 @@ export function EmailDispatchClient({
                   <p className="text-[10px] text-[#4A3522]">
                     From: <strong className="text-[#111111]">{fromEmail}</strong>
                   </p>
-                  <h2 className="font-serif-display text-base font-bold text-[#111111]">
-                    {heading.trim() || subject.trim() || "Email Subject Preview"}
+                  <h2 className="text-sm font-bold tracking-wider text-[#111111] uppercase">
+                    {heading.trim() || subject.trim() || "Subject Preview"}
                   </h2>
                   {previewParagraphs.length === 0 ? (
                     <p className="italic text-[#4A3522]">
-                      Choose a template above or begin typing your message to preview it here.
+                      Email preview will appear here.
                     </p>
                   ) : (
                     <div className="space-y-2.5 leading-relaxed text-[#111111]">

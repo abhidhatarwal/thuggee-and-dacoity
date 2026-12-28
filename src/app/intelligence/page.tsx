@@ -145,11 +145,8 @@ export default async function IntelligenceDeskPage() {
                   <span className="font-label-meta font-semibold tracking-widest text-[#4A3522] uppercase">
                     {country.regionName || "Global"} · {country.isoCode}
                   </span>
-                  {country.isDemonstration && (
-                    <span className="bg-[#E4DDD0] px-2 py-0.5 text-[10px] text-[#3B2E22]">Demo Dossier</span>
-                  )}
                 </div>
-                <h3 className="font-serif-display mt-2 text-2xl font-bold text-[#2C1E12] group-hover:text-[#4A3522]">
+                <h3 className="mt-2 text-xl font-bold tracking-wider text-[#2C1E12] uppercase group-hover:text-[#4A3522]">
                   {country.name}
                 </h3>
                 <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#3B2E22]">{country.overview}</p>

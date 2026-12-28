@@ -55,9 +55,8 @@ export default async function CountryProfilePage({ params }: { params: Promise<{
             </span>
             <span>ISO: {country.isoCode}</span>
             {country.capital && <span>· Capital: {country.capital}</span>}
-            {country.isDemonstration && <span className="border border-[#8A7359] px-2 py-0.5">Demonstration Dossier</span>}
           </div>
-          <h1 className="font-serif-display mt-3 text-3xl font-semibold text-[#2C1E12] sm:text-4xl">{country.name}</h1>
+          <h1 className="mt-3 text-2xl font-bold tracking-wider text-[#2C1E12] uppercase sm:text-3xl">{country.name}</h1>
           <div className="font-typewriter mt-4 flex flex-wrap gap-6 text-xs text-[#3B2E22]">
             {country.populationEstimate && <span>Population: {country.populationEstimate}</span>}
             {country.gdpNominalEstimate && <span>Nominal GDP: {country.gdpNominalEstimate}</span>}

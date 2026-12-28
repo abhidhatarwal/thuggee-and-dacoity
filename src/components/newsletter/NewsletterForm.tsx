@@ -53,7 +53,6 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
       setFeedback({
         type: "success",
         message: data.message || "Subscription recorded.",
-        verifyUrl: data.verificationUrl,
       });
       setEmail("");
       setFullName("");
@@ -154,11 +153,6 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
           {feedback.type === "success" && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2C1E12]" />}
           <div>
             <p>{feedback.message}</p>
-            {feedback.verifyUrl && (
-              <a href={feedback.verifyUrl} className="mt-1 inline-block font-bold underline">
-                Complete Local Verification Link →
-              </a>
-            )}
           </div>
         </div>
       )}

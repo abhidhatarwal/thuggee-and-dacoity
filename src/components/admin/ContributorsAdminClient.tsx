@@ -21,7 +21,6 @@ export function ContributorsAdminClient({ contributors }: { contributors: Contri
   const [positionSummary, setPositionSummary] = useState("");
   const [biography, setBiography] = useState("");
   const [interests, setInterests] = useState("");
-  const [isDemonstration, setIsDemonstration] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -36,7 +35,7 @@ export function ContributorsAdminClient({ contributors }: { contributors: Contri
         positionSummary,
         biography,
         researchInterests: interests.split(",").map((s) => s.trim()).filter(Boolean),
-        isDemonstration,
+        isDemonstration: false,
         isActive: true,
         isFeatured: false,
       }),
@@ -67,11 +66,11 @@ export function ContributorsAdminClient({ contributors }: { contributors: Contri
   return (
     <div className="space-y-8">
       <div className="border-b border-[#4A3522] pb-4">
-        <h1 className="font-serif-display text-2xl font-bold text-[#111111]">Contributors Directory</h1>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Contributors Directory</h1>
       </div>
 
       <form onSubmit={handleCreate} className="border border-[#4A3522] bg-[#E4DDD0] p-6 space-y-4">
-        <h2 className="font-serif-display text-lg font-bold text-[#111111]">Add Contributor Profile</h2>
+        <h2 className="text-base font-bold tracking-wider text-[#111111] uppercase">Add Contributor Profile</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <input required placeholder="Full Name *" value={fullName} onChange={(e) => { setFullName(e.target.value); setSlug(slugifyText(e.target.value)); }} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-sm" />
           <input required placeholder="Slug *" value={slug} onChange={(e) => setSlug(slugifyText(e.target.value))} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-mono" />
@@ -82,11 +81,7 @@ export function ContributorsAdminClient({ contributors }: { contributors: Contri
         </div>
         <input placeholder="Research Interests (comma-separated)" value={interests} onChange={(e) => setInterests(e.target.value)} className="w-full border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
         <textarea required rows={3} placeholder="Biography *" value={biography} onChange={(e) => setBiography(e.target.value)} className="w-full border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-sm" />
-        <div className="flex items-center justify-between">
-          <label className="flex items-center gap-2 text-xs">
-            <input type="checkbox" checked={isDemonstration} onChange={(e) => setIsDemonstration(e.target.checked)} />
-            Mark as Demonstration Profile
-          </label>
+        <div className="flex justify-end">
           <button type="submit" className="bg-[#2C1E12] px-5 py-2.5 text-xs font-semibold text-[#EDE7DB] uppercase">
             Save Contributor
           </button>
