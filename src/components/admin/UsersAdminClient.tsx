@@ -6,26 +6,12 @@ import {
   ALL_PRIMARY_ROLES,
   canActorAssignRole,
   getRoleDisplayName,
-  isExecutiveRole,
   normalizeRoleSlug,
 } from "@/lib/rbac";
 import type { RoleSlug, UserProfile } from "@/lib/types";
 
-const ACCESS_ROLE_SUMMARIES: Array<{ role: string; summary: string }> = [
-  { role: "CEO", summary: "Co-Founder (Director 1): full governance, security audit logs, org chart & all accounts." },
-  { role: "COO", summary: "Co-Founder (Director 2): full governance, security audit logs, org chart & all accounts." },
-  { role: "Operations", summary: "Dept Chief: staff onboarding, Contributors, Pages, Navigation, Analytics & Settings." },
-  { role: "Research Chief", summary: "Dept Chief: Articles, Editorial Reviews, Intelligence Desk, Countries, Datasets & Media." },
-  { role: "Outreach Chief", summary: "Dept Chief: Events, Registrations, Contact Enquiries & Newsletter Dispatch." },
-  { role: "Publications Chief", summary: "Dept Chief: Publications PDFs, Articles, Reviews, Categories, Tags & SEO." },
-  { role: "Editor", summary: "Reviews, approves & publishes Articles; edits Taxonomy, SEO, Countries & Datasets." },
-  { role: "Author", summary: "Drafts own Articles & Media uploads; submits for review (cannot self-publish)." },
-  { role: "Reader", summary: "Public reader account at /account for bookmarks & Dispatch Registry (no /admin)." },
-];
-
 export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; actorRole: RoleSlug }) {
   const router = useRouter();
-  const isExec = isExecutiveRole(actorRole);
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [roleSlug, setRoleSlug] = useState<RoleSlug>("author");
@@ -106,16 +92,6 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
     <div className="space-y-8 text-[#111111]">
       <div className="border-b border-[#2C1E12] pb-4">
         <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Users &amp; Permissions</h1>
-      </div>
-
-      {/* 9 Active Access Profiles Reference */}
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 text-xs">
-        {ACCESS_ROLE_SUMMARIES.map((item) => (
-          <div key={item.role} className="border border-[#4A3522] bg-[#EDE7DB] p-3">
-            <p className="font-bold text-[#111111] uppercase">{item.role}</p>
-            <p className="mt-1 text-[#4A3522]">{item.summary}</p>
-          </div>
-        ))}
       </div>
 
       <form onSubmit={handleSave} className="border border-[#4A3522] bg-[#E4DDD0] p-6 grid gap-3 sm:grid-cols-3">

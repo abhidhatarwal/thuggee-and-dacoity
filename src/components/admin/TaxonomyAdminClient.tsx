@@ -42,7 +42,7 @@ export function TaxonomyAdminClient({
   return (
     <div className="space-y-6">
       <div className="border-b border-[#4A3522] pb-4">
-        <h1 className="font-serif-display text-2xl font-bold text-[#111111]">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">{title}</h1>
       </div>
 
       <form onSubmit={handleSubmit} className="grid gap-3 border border-[#4A3522] bg-[#E4DDD0] p-5 sm:grid-cols-4">

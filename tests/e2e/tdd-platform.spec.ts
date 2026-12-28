@@ -264,9 +264,9 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
       }
 
       if (acc.canSettings) {
-        await expect(page.getByRole("link", { name: "Configure Overview Sections" })).toBeVisible();
+        await expect(page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link", { name: "Site & Governance" })).toBeVisible();
       } else {
-        await expect(page.getByRole("link", { name: "Configure Overview Sections" })).toHaveCount(0);
+        await expect(page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link", { name: "Site & Governance" })).toHaveCount(0);
       }
 
       const theme = await page.evaluate(() => {
@@ -350,12 +350,12 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     });
     expect(spoofSenderRes.status()).toBe(403);
 
-    await page.getByLabel(/Select Email Template/i).selectOption("staff-onboarding");
+    await page.getByLabel(/Template/i).selectOption("staff-onboarding");
     await expect(page.getByLabel(/Subject/i)).toHaveValue("Welcome & Onboarding — Thuggee and Dacoity Department (TDD)");
-    await page.getByLabel(/Select Email Template/i).selectOption("research-collab");
+    await page.getByLabel(/Template/i).selectOption("research-collab");
     await expect(page.getByLabel(/Subject/i)).toHaveValue("Invitation: Research Collaboration — TDD");
 
-    await page.getByLabel(/To \(Internal or External Emails\)/i).fill("guest-fellow@example.org");
+    await page.getByLabel(/^To \*/i).fill("guest-fellow@example.org");
     await page.getByLabel(/Subject/i).fill("Research Desk Briefing Note");
     await page.getByLabel(/Message/i).fill("Please find our upcoming briefing call details attached.");
     await page.getByRole("button", { name: "Send Official Email" }).click();
@@ -438,9 +438,6 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await page.getByRole("button", { name: "Research Chief" }).click();
     await expect(page.getByText("Sets research focus and open-source verification standards")).toBeVisible();
     await expect(page.getByText("Reports to: CEO (Director 1)")).toBeVisible();
-
-    await page.getByRole("button", { name: "Access Roles (9)" }).click();
-    await expect(page.getByText(/CEO \(ceo@thetdd\.org\)/)).toBeVisible();
 
     await page.getByRole("button", { name: "Expand All" }).click();
     await expect(page.getByRole("button", { name: "Collapse All" })).toBeVisible();

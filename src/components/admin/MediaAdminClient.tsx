@@ -32,8 +32,7 @@ export function MediaAdminClient({ assets }: { assets: MediaAsset[] }) {
   return (
     <div className="space-y-6">
       <div className="border-b border-[#4A3522] pb-4">
-        <h1 className="font-serif-display text-2xl font-bold text-[#111111]">Media Library</h1>
-        <p className="text-xs text-[#4A3522]">Upload validated images or PDF documents (max 4 MB).</p>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Media Library</h1>
       </div>
 
       <div className="border border-[#4A3522] bg-[#E4DDD0] p-5 space-y-3 text-xs">

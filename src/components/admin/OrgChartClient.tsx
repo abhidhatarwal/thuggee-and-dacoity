@@ -105,72 +105,6 @@ const DIRECTOR_TWO_DEPTS: DepartmentSpec[] = [
   },
 ];
 
-const ACCESS_ROLE_PROFILES = [
-  {
-    role: "CEO (ceo@thetdd.org)",
-    points: [
-      "Director 1 — Research, OSINT & Outreach",
-      "Full system & governance authority, Audit Logs & Organisation Chart",
-    ],
-  },
-  {
-    role: "COO (coo@thetdd.org)",
-    points: [
-      "Director 2 — Editorial, Programmes & Operations",
-      "Full system & governance authority, Audit Logs & Organisation Chart",
-    ],
-  },
-  {
-    role: "Operations (operations@thetdd.org)",
-    points: [
-      "Department Chief — Operations & Governance",
-      "Staff Accounts (non-executive), Contributors, Pages, Navigation, Analytics & Settings",
-    ],
-  },
-  {
-    role: "Research Chief (research@thetdd.org)",
-    points: [
-      "Department Chief — Research & OSINT",
-      "Articles, Reviews, Intelligence Desk, Country Profiles, Datasets & Media",
-    ],
-  },
-  {
-    role: "Outreach Chief (outreach@thetdd.org)",
-    points: [
-      "Department Chief — Outreach & Events",
-      "Events, Registrations, Contact Enquiries & Newsletter / Dispatch Registry",
-    ],
-  },
-  {
-    role: "Publications Chief (publication@thetdd.org)",
-    points: [
-      "Department Chief — Editorial & Publications",
-      "Publications PDFs, Articles, Reviews, Categories, Tags & SEO",
-    ],
-  },
-  {
-    role: "Editor (editor@thetdd.org)",
-    points: [
-      "Editorial Desk",
-      "Approves/publishes Articles; edits Categories, Tags, OSINT, Countries, Datasets & SEO",
-    ],
-  },
-  {
-    role: "Author (author@thetdd.org)",
-    points: [
-      "Contributing Writer",
-      "Creates/edits own Article drafts & Media; submits for editorial review",
-    ],
-  },
-  {
-    role: "Reader (reader@thetdd.org)",
-    points: [
-      "Public Subscriber Account (/account)",
-      "Saved bookmarks & Dispatch Registry preferences (no /admin access)",
-    ],
-  },
-];
-
 const ALL_POSITION_IDS = [...DIRECTOR_ONE_DEPTS, ...DIRECTOR_TWO_DEPTS].flatMap((dept) =>
   dept.positions.map((pos) => pos.id)
 );
@@ -230,7 +164,6 @@ function DepartmentNode({
 
 export function OrgChartClient() {
   const [openPositions, setOpenPositions] = useState<Record<string, boolean>>({});
-  const [showRolesKey, setShowRolesKey] = useState(false);
 
   const allExpanded = ALL_POSITION_IDS.every((id) => Boolean(openPositions[id]));
 
@@ -256,14 +189,6 @@ export function OrgChartClient() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => setShowRolesKey((prev) => !prev)}
-            aria-expanded={showRolesKey}
-            className="border border-[#4A3522] bg-[#EDE7DB] px-3.5 py-2 text-xs font-bold text-[#111111] uppercase hover:bg-[#E4DDD0]"
-          >
-            {showRolesKey ? "Hide Access Roles (9)" : "Access Roles (9)"}
-          </button>
-          <button
-            type="button"
             onClick={toggleAll}
             className="border border-[#4A3522] bg-[#E4DDD0] px-3.5 py-2 text-xs font-bold text-[#111111] uppercase hover:bg-[#DCD3C4]"
           >
@@ -271,22 +196,6 @@ export function OrgChartClient() {
           </button>
         </div>
       </div>
-
-      {/* Collapsible 9 Access Roles Summary */}
-      {showRolesKey && (
-        <div className="grid gap-3 border border-[#2C1E12] bg-[#E4DDD0] p-4 sm:grid-cols-2 lg:grid-cols-3">
-          {ACCESS_ROLE_PROFILES.map((item) => (
-            <div key={item.role} className="border border-[#4A3522]/50 bg-[#EDE7DB] p-3 text-xs">
-              <p className="font-bold text-[#111111] uppercase">{item.role}</p>
-              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#2C1E12]">
-                {item.points.map((pt) => (
-                  <li key={pt}>{pt}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      )}
 
       {/* Clean Hierarchical Org Chart */}
       <section aria-label="Organisational chart of positions and departments">

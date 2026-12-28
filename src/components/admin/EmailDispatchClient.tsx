@@ -173,19 +173,14 @@ export function EmailDispatchClient({
   return (
     <div className="space-y-6 text-[#111111]">
       {/* Clean Masthead */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#2C1E12] pb-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-wider text-[#111111] uppercase">
-            Department Email Dispatch
-          </h1>
-          <p className="mt-1 text-xs text-[#4A3522]">
-            Official institutional correspondence.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2C1E12] pb-4">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-wider text-[#111111] uppercase">
+          Department Email Dispatch
+        </h1>
 
         {domainStatus.configured && isSenderDomainVerified && (
           <span className="border border-[#2C1E12] bg-[#2C1E12] px-3 py-1.5 text-[11px] font-bold uppercase text-[#EDE7DB]">
-            Active · {senderDomain}
+            Verified · {senderDomain}
           </span>
         )}
       </div>
@@ -197,7 +192,7 @@ export function EmailDispatchClient({
             htmlFor="email-template-select"
             className="text-[11px] font-bold tracking-wider text-[#2C1E12] uppercase shrink-0"
           >
-            Select Email Template
+            Template
           </label>
           <select
             id="email-template-select"
@@ -212,7 +207,7 @@ export function EmailDispatchClient({
             }}
             className="w-full sm:max-w-md border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-semibold text-[#111111]"
           >
-            {activeTemplateId === "custom" && <option value="custom">Custom / Pre-filled Correspondence</option>}
+            {activeTemplateId === "custom" && <option value="custom">Custom / Pre-filled</option>}
             {EMAIL_TEMPLATE_CATEGORIES.map((category) => (
               <optgroup key={category} label={category}>
                 {OFFICIAL_EMAIL_TEMPLATES.filter((tpl) => tpl.category === category).map((tpl) => (
@@ -224,12 +219,6 @@ export function EmailDispatchClient({
             ))}
           </select>
         </div>
-        {(() => {
-          const activeTpl = OFFICIAL_EMAIL_TEMPLATES.find((t) => t.id === activeTemplateId);
-          return activeTpl ? (
-            <p className="mt-2 text-[11px] text-[#4A3522]">{activeTpl.description}</p>
-          ) : null;
-        })()}
       </div>
 
       {/* Clean 2-Column Workspace: Composer (Left) + Preview/Sent Log (Right) */}
@@ -239,7 +228,7 @@ export function EmailDispatchClient({
           {/* Sender */}
           <div>
             <label htmlFor="from-dept-email" className="block text-xs font-bold uppercase text-[#111111]">
-              From Department *
+              From *
             </label>
             <select
               id="from-dept-email"
@@ -253,16 +242,13 @@ export function EmailDispatchClient({
                 </option>
               ))}
             </select>
-            {selectedSenderSpec && (
-              <p className="mt-1 text-[11px] text-[#4A3522]">{selectedSenderSpec.department}</p>
-            )}
           </div>
 
-          {/* Clean Recipients Box + Collapsible Directory */}
+          {/* Recipients */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label htmlFor="external-recipients" className="text-xs font-bold uppercase text-[#111111]">
-                To (Internal or External Emails) *
+                To *
               </label>
               <button
                 type="button"
@@ -271,7 +257,7 @@ export function EmailDispatchClient({
                 className="inline-flex items-center gap-1 border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-1 text-[10px] font-bold uppercase text-[#111111] hover:bg-[#DCD3C4]"
               >
                 <Users className="h-3 w-3" />
-                {showDirectory ? "Hide Directory" : "Pick Internal / Subscribers"}
+                {showDirectory ? "Hide Directory" : "Directory"}
               </button>
             </div>
 
@@ -308,7 +294,7 @@ export function EmailDispatchClient({
               type="text"
               value={externalInput}
               onChange={(e) => setExternalInput(e.target.value)}
-              placeholder="Type any email(s) separated by commas (e.g. partner@org.edu, media@news.org)"
+              placeholder="Recipient email(s), comma-separated"
               className="w-full border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs"
             />
 
@@ -371,7 +357,7 @@ export function EmailDispatchClient({
               required
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="Institutional correspondence subject"
+              placeholder="Subject"
               className="mt-1 w-full border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-semibold"
             />
           </div>
@@ -387,7 +373,7 @@ export function EmailDispatchClient({
               rows={8}
               value={bodyText}
               onChange={(e) => setBodyText(e.target.value)}
-              placeholder="Write your official correspondence here. Separate paragraphs with blank lines."
+              placeholder="Write message..."
               className="mt-1 w-full border border-[#4A3522] bg-[#EDE7DB] px-3 py-2.5 text-xs leading-relaxed"
             />
           </div>
@@ -401,7 +387,7 @@ export function EmailDispatchClient({
               className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#4A3522] hover:text-[#111111]"
             >
               {showOptions ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-              More Options (Heading, Button Link &amp; Reply-To)
+              More Options
             </button>
 
             {showOptions && (

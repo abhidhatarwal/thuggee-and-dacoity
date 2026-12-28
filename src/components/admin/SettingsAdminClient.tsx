@@ -186,18 +186,14 @@ export function SettingsAdminClient({
               return (
                 <label
                   key={sec.key}
-                  className="flex cursor-pointer items-start gap-2.5 border border-[#4A3522]/50 bg-[#EDE7DB] p-3 text-xs"
+                  className="flex cursor-pointer items-center gap-2.5 border border-[#4A3522]/50 bg-[#EDE7DB] p-3 text-xs"
                 >
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleOverviewSection(selectedRole, sec.key)}
-                    className="mt-0.5"
                   />
-                  <div>
-                    <span className="font-bold text-[#111111]">{sec.label}</span>
-                    <p className="mt-0.5 text-[11px] text-[#4A3522]">{sec.description}</p>
-                  </div>
+                  <span className="font-bold text-[#111111]">{sec.label}</span>
                 </label>
               );
             })}
@@ -267,7 +263,7 @@ export function SettingsAdminClient({
       </div>
 
       <div className="grid gap-4 border border-[#4A3522] bg-[#E4DDD0] p-6 sm:grid-cols-2">
-        <h2 className="sm:col-span-2 font-serif-display text-lg font-bold text-[#111111]">Social Media Links</h2>
+        <h2 className="sm:col-span-2 text-base font-bold tracking-wider text-[#111111] uppercase">Social Media Links</h2>
         <input placeholder="LinkedIn URL" value={form.socialLinkedin || ""} onChange={(e) => updateField("socialLinkedin", e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
         <input placeholder="X (Twitter) URL" value={form.socialX || ""} onChange={(e) => updateField("socialX", e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
         <input placeholder="Instagram URL" value={form.socialInstagram || ""} onChange={(e) => updateField("socialInstagram", e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
@@ -275,7 +271,7 @@ export function SettingsAdminClient({
       </div>
 
       <div className="grid gap-4 border border-[#4A3522] bg-[#E4DDD0] p-6 sm:grid-cols-2">
-        <h2 className="sm:col-span-2 font-serif-display text-lg font-bold text-[#111111]">SEO &amp; Platform Governance</h2>
+        <h2 className="sm:col-span-2 text-base font-bold tracking-wider text-[#111111] uppercase">SEO &amp; Platform Governance</h2>
         <input placeholder="Default SEO Title" value={form.seoDefaultTitle} onChange={(e) => updateField("seoDefaultTitle", e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
         <input placeholder="Default SEO Description" value={form.seoDefaultDescription} onChange={(e) => updateField("seoDefaultDescription", e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
         <label className="flex items-center gap-2 text-xs">

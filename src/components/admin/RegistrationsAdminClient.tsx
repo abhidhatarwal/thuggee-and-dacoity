@@ -20,10 +20,7 @@ export function RegistrationsAdminClient({ registrations }: { registrations: Eve
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#4A3522] pb-4">
-        <div>
-          <h1 className="font-serif-display text-2xl font-bold text-[#111111]">Event Registrations</h1>
-          <p className="text-xs text-[#4A3522]">Approve attendees to issue private meeting links or export CSV rosters.</p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Event Registrations</h1>
         <a
           href="/api/events/registrations/export"
           download="tdd-event-registrations.csv"

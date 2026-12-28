@@ -58,7 +58,7 @@ export function DatasetsAdminClient({ datasets }: { datasets: Dataset[] }) {
   return (
     <div className="space-y-8">
       <div className="border-b border-[#4A3522] pb-4">
-        <h1 className="font-serif-display text-2xl font-bold text-[#111111]">Data &amp; Datasets</h1>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Data &amp; Datasets</h1>
       </div>
 
       <form onSubmit={handleSubmit} className="border border-[#4A3522] bg-[#E4DDD0] p-6 space-y-4">

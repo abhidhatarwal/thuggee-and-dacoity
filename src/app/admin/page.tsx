@@ -26,7 +26,6 @@ export default async function AdminOverviewPage() {
   const roleVisibility = getRolePortalVisibility(session.user.roleSlug, settings.portalVisibility);
   const { overviewSections, hiddenPages } = roleVisibility;
   const hiddenSet = new Set(hiddenPages);
-  const canConfigureSettings = canAccessAdminModule(session.user.roleSlug, "settings");
   const canAccessArticles = canAccessAdminModule(session.user.roleSlug, "articles");
   const canViewAnalytics = canAccessAdminModule(session.user.roleSlug, "analytics");
   const canViewEnquiries = canAccessAdminModule(session.user.roleSlug, "enquiries");
@@ -84,14 +83,6 @@ export default async function AdminOverviewPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          {canConfigureSettings && (
-            <Link
-              href="/admin/settings#overview-visibility"
-              className="border border-[#4A3522] bg-[#E4DDD0] px-4 py-2.5 text-xs font-bold tracking-wider text-[#111111] uppercase hover:bg-[#DCD3C4]"
-            >
-              Configure Overview Sections
-            </Link>
-          )}
           {canAccessArticles && !hiddenSet.has("/admin/articles") && (
             <Link
               href="/admin/articles/new"

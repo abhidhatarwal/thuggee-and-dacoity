@@ -60,11 +60,11 @@ export function CountriesAdminClient({ countries, regions }: { countries: Countr
   return (
     <div className="space-y-8">
       <div className="border-b border-[#4A3522] pb-4">
-        <h1 className="font-serif-display text-2xl font-bold text-[#111111]">Country Profiles</h1>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Country Profiles</h1>
       </div>
 
       <form onSubmit={handleSubmit} className="border border-[#4A3522] bg-[#E4DDD0] p-6 space-y-4">
-        <h2 className="font-serif-display text-lg font-bold text-[#111111]">Create Country Dossier</h2>
+        <h2 className="text-base font-bold tracking-wider text-[#111111] uppercase">Create Country Dossier</h2>
         <div className="grid gap-3 sm:grid-cols-3">
           <input required placeholder="Country Name *" value={name} onChange={(e) => { setName(e.target.value); setSlug(slugifyText(e.target.value)); }} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
           <input required placeholder="Slug *" value={slug} onChange={(e) => setSlug(slugifyText(e.target.value))} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-mono" />

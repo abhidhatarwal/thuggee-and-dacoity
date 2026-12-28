@@ -85,12 +85,11 @@ export function PublicationsAdminClient({
   return (
     <div className="space-y-8">
       <div className="border-b border-[#4A3522] pb-4">
-        <h1 className="font-serif-display text-2xl font-bold text-[#111111]">Publications Repository</h1>
-        <p className="text-xs text-[#4A3522]">Upload research papers, policy briefs, and monographs with PDF access control.</p>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Publications Repository</h1>
       </div>
 
       <form onSubmit={handleSubmit} className="border border-[#4A3522] bg-[#E4DDD0] p-6 space-y-4">
-        <h2 className="font-serif-display text-lg font-bold text-[#111111]">Publish New Document</h2>
+        <h2 className="text-base font-bold tracking-wider text-[#111111] uppercase">Publish New Document</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <input required placeholder="Publication Title *" value={title} onChange={(e) => { setTitle(e.target.value); setSlug(slugifyText(e.target.value)); }} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-sm" />
           <input required placeholder="URL Slug *" value={slug} onChange={(e) => setSlug(slugifyText(e.target.value))} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-mono" />
@@ -108,7 +107,7 @@ export function PublicationsAdminClient({
           <input placeholder="DOI (optional)" value={doi} onChange={(e) => setDoi(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
           <label className="flex items-center gap-2 text-xs">
             <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
-            Publicly downloadable (uncheck for staff-only private document)
+            Publicly downloadable
           </label>
         </div>
 

@@ -60,8 +60,7 @@ export function IntelligenceAdminClient({
   return (
     <div className="space-y-8">
       <div className="border-b border-[#4A3522] pb-4">
-        <h1 className="font-serif-display text-2xl font-bold text-[#111111]">Intelligence Desk Management</h1>
-        <p className="text-xs text-[#4A3522]">Publish verified Global Situation Monitor and lawful OSINT entries.</p>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Intelligence Desk</h1>
       </div>
 
       <form onSubmit={handleSubmit} className="border border-[#4A3522] bg-[#E4DDD0] p-6 space-y-4">

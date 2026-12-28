@@ -16,12 +16,7 @@ export default async function AdminArticlesPage() {
   return (
     <div className="space-y-6 text-[#111111]">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2C1E12] pb-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Articles &amp; Manuscripts</h1>
-          <p className="text-xs text-[#4A3522]">
-            Create drafts, submit manuscripts for review, and manage published analyses.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Articles &amp; Manuscripts</h1>
         <Link
           href="/admin/articles/new"
           className="border border-[#2C1E12] bg-[#2C1E12] px-4 py-2.5 text-xs font-bold tracking-wider text-[#EDE7DB] uppercase hover:bg-[#111111]"

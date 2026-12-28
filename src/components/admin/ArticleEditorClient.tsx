@@ -160,11 +160,11 @@ export function ArticleEditorClient({
       {/* Toolbar Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#4A3522] pb-4">
         <div>
-          <h1 className="font-serif-display text-2xl font-bold text-[#111111]">
+          <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">
             {article ? "Edit Manuscript" : "New Research Manuscript"}
           </h1>
           <p className="text-xs text-[#4A3522]">
-            Current status: <strong className="uppercase text-[#111111]">{status.replace(/_/g, " ")}</strong>
+            Status: <strong className="uppercase text-[#111111]">{status.replace(/_/g, " ")}</strong>
             {autosaveStatus && ` · ${autosaveStatus}`}
           </p>
         </div>
@@ -307,7 +307,7 @@ export function ArticleEditorClient({
           ) : (
             <div>
               <label htmlFor="art-body" className="block text-xs font-semibold uppercase text-[#111111]">
-                Article Body (Markdown &amp; Structured Citations) *
+                Article Body *
               </label>
               <textarea
                 id="art-body"
