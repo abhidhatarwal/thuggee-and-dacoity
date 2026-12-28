@@ -85,6 +85,13 @@ describe("Security, RBAC & Editorial Workflow", () => {
     expect(canAccessAdminModule("coo", "audit-logs")).toBe(false);
     expect(canAccessAdminModule("super_admin", "audit-logs")).toBe(true);
     expect(canAccessAdminModule("ceo", "org-chart")).toBe(true);
+    expect(canAccessAdminModule("coo", "org-chart")).toBe(true);
+
+    // CEO and COO have identical module access across all desks
+    expect(canAccessAdminModule("ceo", "publications")).toBe(true);
+    expect(canAccessAdminModule("coo", "intelligence")).toBe(true);
+    expect(canAccessAdminModule("ceo", "pages")).toBe(true);
+    expect(canAccessAdminModule("coo", "events")).toBe(true);
   });
 
   it("prevents authors and non-editorial chiefs from publishing directly while allowing editorial publishing", () => {
@@ -206,8 +213,11 @@ describe("Security, RBAC & Editorial Workflow", () => {
 
   it("restricts department email senders per role and parses recipient lists cleanly", () => {
     expect(getAllowedDepartmentSenders("super_admin").length).toBeGreaterThanOrEqual(8);
-    expect(getAllowedDepartmentSenders("ceo").length).toBe(5);
-    expect(getAllowedDepartmentSenders("coo").length).toBe(5);
+    expect(getAllowedDepartmentSenders("ceo").map((s) => s.email)).toEqual(
+      getAllowedDepartmentSenders("coo").map((s) => s.email)
+    );
+    expect(getAllowedDepartmentSenders("ceo").length).toBe(9);
+    expect(getAllowedDepartmentSenders("coo").length).toBe(9);
     expect(findAuthorizedSender("research", "research@thetdd.online")?.email).toBe("research@thetdd.online");
     expect(findAuthorizedSender("research", "ceo@thetdd.online")).toBeNull();
     expect(findAuthorizedSender("outreach", "outreach@thetdd.online")?.email).toBe("outreach@thetdd.online");
