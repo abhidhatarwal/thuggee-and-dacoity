@@ -125,7 +125,10 @@ export default function AboutPage() {
                 The Thuggee and Dacoity Department (TDD) is an independent, non-governmental research institution. TDD does not represent any government, political party, intelligence agency, military organisation, or law-enforcement body. All research opinions remain strictly those of their respective authors and editorial programmes.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
-                <Link href="/editorial-policy" className="bg-[#2C1E12] px-4 py-2 text-xs font-semibold text-white uppercase tracking-wider">
+                <Link href="/governance" className="bg-[#2C1E12] px-4 py-2 text-xs font-semibold text-white uppercase tracking-wider">
+                  Governance &amp; Policies
+                </Link>
+                <Link href="/editorial-policy" className="border border-[#2C1E12] px-4 py-2 text-xs font-semibold text-[#2C1E12] uppercase tracking-wider">
                   Editorial Policy
                 </Link>
                 <Link href="/contact" className="border border-[#2C1E12] px-4 py-2 text-xs font-semibold text-[#2C1E12] uppercase tracking-wider">
