@@ -242,10 +242,19 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
       await expect(page.getByText(acc.expectedPortal)).toBeVisible();
       await expect(page.getByText(`Signed in as ${acc.expectedName} (${acc.expectedLabel})`)).toBeVisible();
 
-      if (acc.isExec) {
-        await expect(page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link", { name: "Organisation Chart" })).toBeVisible();
+      const sidebarCount = await page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link").count();
+      expect(sidebarCount).toBeLessThanOrEqual(8);
+
+      if (acc.canSettings) {
+        await page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link", { name: "Team & Org Chart" }).click();
+        if (acc.isExec) {
+          await expect(page.getByRole("navigation", { name: "Workspace Sections" }).getByRole("link", { name: "Organisation Chart" })).toBeVisible();
+        } else {
+          await expect(page.getByRole("navigation", { name: "Workspace Sections" }).getByRole("link", { name: "Organisation Chart" })).toHaveCount(0);
+        }
+        await page.goto("/admin");
       } else {
-        await expect(page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link", { name: "Organisation Chart" })).toHaveCount(0);
+        await expect(page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link", { name: "Team & Org Chart" })).toHaveCount(0);
       }
 
       if (acc.seesMetrics) {

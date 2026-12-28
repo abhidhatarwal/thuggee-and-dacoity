@@ -54,17 +54,12 @@ export default async function AdminOverviewPage() {
   );
 
   const allQuickActions: Array<{ label: string; href: string; moduleKey: AdminModuleKey }> = [
-    { label: "Write or Edit Research Articles", href: "/admin/articles", moduleKey: "articles" },
-    { label: "Editorial Review Queue", href: "/admin/reviews", moduleKey: "reviews" },
-    { label: "Research Categories & Tags", href: "/admin/categories", moduleKey: "categories" },
-    { label: "Intelligence Desk", href: "/admin/intelligence", moduleKey: "intelligence" },
-    { label: "Upload & Manage Publications", href: "/admin/publications", moduleKey: "publications" },
-    { label: "Review Contact Enquiries", href: "/admin/enquiries", moduleKey: "enquiries" },
-    { label: "Manage Events & Registrations", href: "/admin/events", moduleKey: "events" },
-    { label: "Dispatch Registry & Campaigns", href: "/admin/newsletter", moduleKey: "newsletter" },
-    { label: "Manage Staff & Editorial Members", href: "/admin/users", moduleKey: "users" },
-    { label: "Institutional Organisation Chart", href: "/admin/org-chart", moduleKey: "org-chart" },
-    { label: "Security & Audit Logs", href: "/admin/audit-logs", moduleKey: "audit-logs" },
+    { label: "Articles & Editorial", href: "/admin/articles", moduleKey: "articles" },
+    { label: "Publications Repository", href: "/admin/publications", moduleKey: "publications" },
+    { label: "Intelligence & Data", href: "/admin/intelligence", moduleKey: "intelligence" },
+    { label: "Events & Outreach", href: "/admin/events", moduleKey: "events" },
+    { label: "Team & Org Chart", href: "/admin/users", moduleKey: "users" },
+    { label: "Site & Governance", href: "/admin/settings", moduleKey: "settings" },
   ];
   const quickActions = allQuickActions.filter(
     (item) => canAccessAdminModule(session.user.roleSlug, item.moduleKey) && !hiddenSet.has(item.href)

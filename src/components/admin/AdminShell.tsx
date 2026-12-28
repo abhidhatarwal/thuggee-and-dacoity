@@ -4,28 +4,15 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3,
   BookOpen,
   Calendar,
-  CheckSquare,
   Compass,
-  Database,
   ExternalLink,
   FileText,
-  FolderTree,
-  Globe,
-  History,
   Image as ImageIcon,
   LayoutDashboard,
-  Mail,
   Menu,
-  MessageSquare,
-  Navigation,
-  Network,
-  Search,
   Settings,
-  Shield,
-  Tag,
   Users,
   X,
 } from "lucide-react";
@@ -35,38 +22,100 @@ import type { UserProfile } from "@/lib/types";
 import { SignOutButton } from "../auth/SignOutButton";
 import { TddLogo } from "../ui/TddLogo";
 
-interface NavDef {
+interface WorkspaceTab {
   label: string;
   href: string;
   moduleKey: AdminModuleKey;
-  icon: React.ComponentType<{ className?: string }>;
 }
 
-const ADMIN_NAV: NavDef[] = [
-  { label: "Overview", href: "/admin", moduleKey: "overview", icon: LayoutDashboard },
-  { label: "Articles", href: "/admin/articles", moduleKey: "articles", icon: FileText },
-  { label: "Editorial Reviews", href: "/admin/reviews", moduleKey: "reviews", icon: CheckSquare },
-  { label: "Publications", href: "/admin/publications", moduleKey: "publications", icon: BookOpen },
-  { label: "Research Categories", href: "/admin/categories", moduleKey: "categories", icon: FolderTree },
-  { label: "Research Tags", href: "/admin/tags", moduleKey: "tags", icon: Tag },
-  { label: "Contributors", href: "/admin/contributors", moduleKey: "contributors", icon: Users },
-  { label: "Intelligence Desk", href: "/admin/intelligence", moduleKey: "intelligence", icon: Compass },
-  { label: "Country Profiles", href: "/admin/countries", moduleKey: "countries", icon: Globe },
-  { label: "Data & Datasets", href: "/admin/datasets", moduleKey: "datasets", icon: Database },
-  { label: "Events", href: "/admin/events", moduleKey: "events", icon: Calendar },
-  { label: "Registrations", href: "/admin/registrations", moduleKey: "registrations", icon: Users },
-  { label: "Newsletter", href: "/admin/newsletter", moduleKey: "newsletter", icon: Mail },
-  { label: "Contact Enquiries", href: "/admin/enquiries", moduleKey: "enquiries", icon: MessageSquare },
-  { label: "Media Library", href: "/admin/media", moduleKey: "media", icon: ImageIcon },
-  { label: "Users & Permissions", href: "/admin/users", moduleKey: "users", icon: Shield },
-  { label: "Website Pages", href: "/admin/pages", moduleKey: "pages", icon: FileText },
-  { label: "Navigation", href: "/admin/navigation", moduleKey: "navigation", icon: Navigation },
-  { label: "SEO Management", href: "/admin/seo", moduleKey: "seo", icon: Search },
-  { label: "Analytics", href: "/admin/analytics", moduleKey: "analytics", icon: BarChart3 },
-  { label: "Audit Logs", href: "/admin/audit-logs", moduleKey: "audit-logs", icon: History },
-  { label: "Organisation Chart", href: "/admin/org-chart", moduleKey: "org-chart", icon: Network },
-  { label: "General Settings", href: "/admin/settings", moduleKey: "settings", icon: Settings },
+interface WorkspaceDef {
+  id: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  tabs: WorkspaceTab[];
+}
+
+const ADMIN_WORKSPACES: WorkspaceDef[] = [
+  {
+    id: "overview",
+    label: "Overview",
+    icon: LayoutDashboard,
+    tabs: [{ label: "Overview", href: "/admin", moduleKey: "overview" }],
+  },
+  {
+    id: "articles",
+    label: "Articles & Editorial",
+    icon: FileText,
+    tabs: [
+      { label: "Articles", href: "/admin/articles", moduleKey: "articles" },
+      { label: "Review Queue", href: "/admin/reviews", moduleKey: "reviews" },
+      { label: "Categories", href: "/admin/categories", moduleKey: "categories" },
+      { label: "Tags", href: "/admin/tags", moduleKey: "tags" },
+      { label: "SEO", href: "/admin/seo", moduleKey: "seo" },
+    ],
+  },
+  {
+    id: "publications",
+    label: "Publications",
+    icon: BookOpen,
+    tabs: [{ label: "Publications", href: "/admin/publications", moduleKey: "publications" }],
+  },
+  {
+    id: "intelligence",
+    label: "Intelligence & Data",
+    icon: Compass,
+    tabs: [
+      { label: "Monitor & OSINT", href: "/admin/intelligence", moduleKey: "intelligence" },
+      { label: "Country Profiles", href: "/admin/countries", moduleKey: "countries" },
+      { label: "Datasets", href: "/admin/datasets", moduleKey: "datasets" },
+    ],
+  },
+  {
+    id: "outreach",
+    label: "Events & Outreach",
+    icon: Calendar,
+    tabs: [
+      { label: "Events", href: "/admin/events", moduleKey: "events" },
+      { label: "Registrations", href: "/admin/registrations", moduleKey: "registrations" },
+      { label: "Contact Enquiries", href: "/admin/enquiries", moduleKey: "enquiries" },
+      { label: "Dispatch Registry", href: "/admin/newsletter", moduleKey: "newsletter" },
+    ],
+  },
+  {
+    id: "media",
+    label: "Media Library",
+    icon: ImageIcon,
+    tabs: [{ label: "Media Library", href: "/admin/media", moduleKey: "media" }],
+  },
+  {
+    id: "team",
+    label: "Team & Org Chart",
+    icon: Users,
+    tabs: [
+      { label: "Users & Permissions", href: "/admin/users", moduleKey: "users" },
+      { label: "Contributors", href: "/admin/contributors", moduleKey: "contributors" },
+      { label: "Organisation Chart", href: "/admin/org-chart", moduleKey: "org-chart" },
+    ],
+  },
+  {
+    id: "governance",
+    label: "Site & Governance",
+    icon: Settings,
+    tabs: [
+      { label: "General Settings", href: "/admin/settings", moduleKey: "settings" },
+      { label: "Website Pages", href: "/admin/pages", moduleKey: "pages" },
+      { label: "Navigation", href: "/admin/navigation", moduleKey: "navigation" },
+      { label: "Analytics", href: "/admin/analytics", moduleKey: "analytics" },
+      { label: "Audit Logs", href: "/admin/audit-logs", moduleKey: "audit-logs" },
+    ],
+  },
 ];
+
+function pathMatchesTab(pathname: string | null, href: string): boolean {
+  if (!pathname) return false;
+  if (href === "/admin") return pathname === "/admin";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export function AdminShell({
   user,
@@ -83,9 +132,18 @@ export function AdminShell({
 
   const roleVisibility = getRolePortalVisibility(user.roleSlug, portalVisibility);
   const hiddenSet = new Set(roleVisibility.hiddenPages);
-  const visibleNav = ADMIN_NAV.filter(
-    (item) => canAccessAdminModule(user.roleSlug, item.moduleKey) && !hiddenSet.has(item.href)
+
+  const visibleWorkspaces = ADMIN_WORKSPACES.map((ws) => ({
+    ...ws,
+    visibleTabs: ws.tabs.filter(
+      (tab) => canAccessAdminModule(user.roleSlug, tab.moduleKey) && !hiddenSet.has(tab.href)
+    ),
+  })).filter((ws) => ws.visibleTabs.length > 0);
+
+  const activeWorkspace = visibleWorkspaces.find((ws) =>
+    ws.tabs.some((tab) => pathMatchesTab(pathname, tab.href))
   );
+
   const isRouteHidden =
     pathname !== "/admin" &&
     pathname !== "/admin/settings" &&
@@ -115,23 +173,24 @@ export function AdminShell({
           </p>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5" aria-label="Admin Modules">
-          {visibleNav.map((item) => {
-            const Icon = item.icon;
-            const active = item.href === "/admin" ? pathname === "/admin" : pathname?.startsWith(item.href);
+        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1" aria-label="Admin Modules">
+          {visibleWorkspaces.map((ws) => {
+            const Icon = ws.icon;
+            const landingHref = ws.visibleTabs[0]?.href ?? "/admin";
+            const active = activeWorkspace?.id === ws.id;
             return (
               <Link
-                key={item.href}
-                href={item.href}
+                key={ws.id}
+                href={landingHref}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-2.5 border-b border-[#4A3522]/20 px-3 py-2 text-xs transition-colors ${
+                className={`flex items-center gap-2.5 border-b border-[#4A3522]/20 px-3 py-2.5 text-xs transition-colors ${
                   active
                     ? "bg-[#2C1E12] text-[#EDE7DB] font-bold"
                     : "text-[#2C1E12] font-medium hover:bg-[#DCD3C4] hover:text-[#111111]"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span>{item.label}</span>
+                <span>{ws.label}</span>
               </Link>
             );
           })}
@@ -172,6 +231,30 @@ export function AdminShell({
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          {!isRouteHidden && activeWorkspace && activeWorkspace.visibleTabs.length > 1 && (
+            <nav
+              aria-label="Workspace Sections"
+              className="mb-6 flex flex-wrap gap-1.5 border-b border-[#2C1E12] pb-3"
+            >
+              {activeWorkspace.visibleTabs.map((tab) => {
+                const isTabActive = pathMatchesTab(pathname, tab.href);
+                return (
+                  <Link
+                    key={tab.href}
+                    href={tab.href}
+                    className={`border px-3 py-1.5 text-xs font-bold uppercase transition-colors ${
+                      isTabActive
+                        ? "border-[#2C1E12] bg-[#2C1E12] text-[#EDE7DB]"
+                        : "border-[#4A3522]/60 bg-[#E4DDD0] text-[#111111] hover:bg-[#DCD3C4]"
+                    }`}
+                  >
+                    {tab.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
+
           {isRouteHidden ? (
             <div className="border border-[#4A3522] bg-[#E4DDD0] p-6 text-xs text-[#111111]">
               <h2 className="text-base font-bold uppercase tracking-wider">Section Hidden</h2>
