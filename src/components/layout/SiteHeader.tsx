@@ -45,9 +45,10 @@ export function SiteHeader({ navItems, currentUser }: SiteHeaderProps) {
           {currentUser && isStaffRole(currentUser.roleSlug) ? (
             <Link
               href="/admin"
-              className="inline-flex h-8 items-center justify-center whitespace-nowrap border border-[#4A3522] bg-[#E4DDD0] px-2.5 text-[11px] font-bold leading-none text-[#111111] hover:bg-[#2C1E12] hover:text-[#EDE7DB]"
+              title={getRolePortalLabel(currentUser.roleSlug)}
+              className="inline-flex h-8 max-w-[118px] sm:max-w-none items-center justify-center whitespace-nowrap border border-[#4A3522] bg-[#E4DDD0] px-2 sm:px-2.5 text-[11px] font-bold leading-none text-[#111111] hover:bg-[#2C1E12] hover:text-[#EDE7DB]"
             >
-              {getRolePortalLabel(currentUser.roleSlug)}
+              <span className="truncate">{getRolePortalLabel(currentUser.roleSlug)}</span>
             </Link>
           ) : currentUser ? (
             <Link

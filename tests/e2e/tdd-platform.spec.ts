@@ -221,6 +221,40 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
       expect(footerBox!.height).toBeGreaterThan(80);
     }
 
+    // Verify mobile inputs use >=16px computed font size to prevent iOS Safari auto-zoom
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const formRoute of ["/contact", "/dispatch-registry", "/auth/login"]) {
+      await page.goto(formRoute);
+      const smallCount = await page.evaluate(() => {
+        const controls = document.querySelectorAll("input, select, textarea");
+        let count = 0;
+        for (const el of controls) {
+          const t = el.getAttribute("type") || "";
+          if (["checkbox", "radio", "hidden", "file", "submit", "button"].includes(t)) continue;
+          const st = window.getComputedStyle(el);
+          if (st.display === "none" || st.visibility === "hidden") continue;
+          if (parseFloat(st.fontSize) < 16) count++;
+        }
+        return count;
+      });
+      expect(smallCount, `Sub-16px inputs on ${formRoute} at 390px`).toBe(0);
+    }
+
+    // Verify long staff portal header button stays within 360px viewport without crowding
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/auth/login");
+    await page.getByLabel("Email Address").fill("publication@thetdd.org");
+    await page.getByLabel("Password").fill("TDD-Publications-2026!");
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page).toHaveURL(/\/admin/);
+    await page.goto("/");
+    const staffHdrOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(staffHdrOverflow.scrollWidth).toBeLessThanOrEqual(staffHdrOverflow.clientWidth);
+    await page.context().clearCookies();
+
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const route of routes) {
       await page.goto(route);

@@ -125,12 +125,12 @@ export function NewsletterAdminClient({
               <p className="py-4 text-[#4A3522]">No campaigns created yet.</p>
             ) : (
               campaigns.map((c) => (
-                <div key={c.id} className="py-2.5 flex justify-between gap-2">
-                  <div>
+                <div key={c.id} className="py-2.5 flex flex-wrap justify-between gap-2">
+                  <div className="min-w-0">
                     <p className="font-semibold text-[#111111]">{c.subject}</p>
                     <p className="text-[#4A3522]">Recipients: {c.recipientCount} · Delivered: {c.deliveredCount}</p>
                   </div>
-                  <span className="uppercase text-[10px] font-semibold">{c.status}</span>
+                  <span className="shrink-0 uppercase text-[10px] font-semibold">{c.status}</span>
                 </div>
               ))
             )}
@@ -146,12 +146,12 @@ export function NewsletterAdminClient({
               <p className="py-4 text-[#4A3522]">No subscribers registered yet.</p>
             ) : (
               subscribers.map((s) => (
-                <div key={s.id} className="py-2.5 flex justify-between gap-2">
-                  <div>
-                    <p className="font-semibold text-[#111111]">{s.email}</p>
+                <div key={s.id} className="py-2.5 flex flex-wrap justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#111111] break-all">{s.email}</p>
                     <p className="text-[#4A3522]">{s.fullName || "Reader"} · {formatInstitutionalDate(s.createdAt)}</p>
                   </div>
-                  <span className="uppercase text-[10px] font-semibold">{s.status}</span>
+                  <span className="shrink-0 uppercase text-[10px] font-semibold">{s.status}</span>
                 </div>
               ))
             )}

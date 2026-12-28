@@ -102,9 +102,9 @@ export default async function AdminOverviewPage() {
           {showManuscripts && (
             <div
               data-overview-section="recentManuscripts"
-              className={`${showSideColumn ? "lg:col-span-7" : "lg:col-span-12"} border border-[#4A3522] bg-[#E4DDD0] p-5 sm:p-6`}
+              className={`${showSideColumn ? "lg:col-span-7" : "lg:col-span-12"} min-w-0 border border-[#4A3522] bg-[#E4DDD0] p-4 sm:p-6`}
             >
-              <div className="flex items-center justify-between border-b border-[#2C1E12] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C1E12] pb-3">
                 <h2 className="text-sm sm:text-base font-bold tracking-wider text-[#111111] uppercase">
                   {isEditorialApprover ? "Recent Manuscripts" : "My Manuscripts"}
                 </h2>
@@ -117,12 +117,12 @@ export default async function AdminOverviewPage() {
               ) : (
                 <div className="mt-3 divide-y divide-[#4A3522]/25">
                   {metrics.recentArticles.map((a) => (
-                    <div key={a.id} className="flex items-center justify-between gap-3 py-3 text-xs">
-                      <div className="min-w-0">
+                    <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs">
+                      <div className="min-w-0 flex-1">
                         <Link href={`/admin/articles/${a.id}`} className="font-bold text-[#111111] hover:underline truncate block">
                           {a.title}
                         </Link>
-                        <p className="text-[#4A3522]">
+                        <p className="text-[#4A3522] truncate">
                           {a.categoryName} · {formatInstitutionalDate(a.updatedAt)}
                         </p>
                       </div>
@@ -138,7 +138,7 @@ export default async function AdminOverviewPage() {
 
           {/* Desks & Activity */}
           {showSideColumn && (
-            <div className={`${showManuscripts ? "lg:col-span-5" : "lg:col-span-12"} space-y-6`}>
+            <div className={`${showManuscripts ? "lg:col-span-5" : "lg:col-span-12"} min-w-0 space-y-6`}>
               {overviewSections.operationalActions && (
                 <div
                   data-overview-section="operationalActions"

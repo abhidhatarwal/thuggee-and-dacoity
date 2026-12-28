@@ -213,7 +213,7 @@ export function EmailDispatchClient({
       {/* Clean 2-Column Workspace: Composer (Left) + Preview/Sent Log (Right) */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Composer */}
-        <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-4 border border-[#2C1E12] bg-[#E4DDD0] p-5 sm:p-6">
+        <form onSubmit={handleSubmit} className="lg:col-span-7 min-w-0 space-y-4 border border-[#2C1E12] bg-[#E4DDD0] p-5 sm:p-6">
           {/* Sender */}
           <div>
             <label htmlFor="from-dept-email" className="block text-xs font-bold uppercase text-[#111111]">
@@ -255,7 +255,7 @@ export function EmailDispatchClient({
                 {selectedEmails.map((em) => (
                   <span
                     key={em}
-                    className="inline-flex items-center gap-1 border border-[#2C1E12] bg-[#E4DDD0] px-2 py-0.5 text-[11px] font-semibold"
+                    className="inline-flex max-w-full items-center gap-1 break-all border border-[#2C1E12] bg-[#E4DDD0] px-2 py-0.5 text-[11px] font-semibold"
                   >
                     {em}
                     <button
@@ -459,7 +459,7 @@ export function EmailDispatchClient({
         </form>
 
         {/* Right Pane: Live Preview / Sent Log */}
-        <div className="lg:col-span-5 flex flex-col border border-[#2C1E12] bg-[#E4DDD0]">
+        <div className="lg:col-span-5 min-w-0 flex flex-col border border-[#2C1E12] bg-[#E4DDD0]">
           <div className="flex border-b border-[#2C1E12]">
             <button
               type="button"
@@ -497,7 +497,7 @@ export function EmailDispatchClient({
                   </p>
                 </div>
                 <div className="space-y-3 p-4 text-xs">
-                  <p className="text-[10px] text-[#4A3522]">
+                  <p className="text-[10px] text-[#4A3522] break-all">
                     From: <strong className="text-[#111111]">{fromEmail}</strong>
                   </p>
                   <h2 className="text-sm font-bold tracking-wider text-[#111111] uppercase">

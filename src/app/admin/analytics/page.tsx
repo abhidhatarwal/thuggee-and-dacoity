@@ -49,9 +49,9 @@ export default async function AdminAnalyticsPage() {
           <h2 className="border-b border-[#2C1E12] pb-2 text-base font-bold tracking-wider text-[#111111] uppercase">Most-Read Analysis</h2>
           <ul className="mt-3 divide-y divide-[#4A3522]/25 text-xs">
             {topArticles.map((a) => (
-              <li key={a.id} className="flex justify-between py-2.5">
-                <span className="font-bold text-[#111111]">{a.title}</span>
-                <span className="font-bold text-[#4A3522]">{a.viewCount} views</span>
+              <li key={a.id} className="flex flex-wrap justify-between gap-2 py-2.5">
+                <span className="min-w-0 font-bold text-[#111111]">{a.title}</span>
+                <span className="shrink-0 font-bold text-[#4A3522]">{a.viewCount} views</span>
               </li>
             ))}
           </ul>
@@ -60,9 +60,9 @@ export default async function AdminAnalyticsPage() {
           <h2 className="border-b border-[#2C1E12] pb-2 text-base font-bold tracking-wider text-[#111111] uppercase">Most-Downloaded Publications</h2>
           <ul className="mt-3 divide-y divide-[#4A3522]/25 text-xs">
             {topPubs.map((p) => (
-              <li key={p.id} className="flex justify-between py-2.5">
-                <span className="font-bold text-[#111111]">{p.title}</span>
-                <span className="font-bold text-[#4A3522]">{p.downloadCount} downloads</span>
+              <li key={p.id} className="flex flex-wrap justify-between gap-2 py-2.5">
+                <span className="min-w-0 font-bold text-[#111111]">{p.title}</span>
+                <span className="shrink-0 font-bold text-[#4A3522]">{p.downloadCount} downloads</span>
               </li>
             ))}
           </ul>

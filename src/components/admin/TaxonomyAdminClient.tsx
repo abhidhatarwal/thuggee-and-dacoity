@@ -57,12 +57,12 @@ export function TaxonomyAdminClient({
 
       <div className="border border-[#4A3522] bg-[#E4DDD0] divide-y divide-[#4A3522]/25">
         {items.map((item) => (
-          <div key={item.id} className="flex items-center justify-between px-4 py-3 text-xs">
-            <div>
+          <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs">
+            <div className="min-w-0">
               <p className="font-semibold text-[#111111]">{item.name}</p>
               {item.description && <p className="text-[#4A3522]">{item.description}</p>}
             </div>
-            <span className="font-mono text-[#4A3522]">{item.slug}</span>
+            <span className="shrink-0 font-mono text-[#4A3522]">{item.slug}</span>
           </div>
         ))}
       </div>

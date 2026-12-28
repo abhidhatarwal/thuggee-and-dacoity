@@ -59,12 +59,12 @@ export function NavigationAdminClient({ items }: { items: NavigationItem[] }) {
 
       <div className="border border-[#4A3522] bg-[#E4DDD0] divide-y divide-[#4A3522]/25">
         {items.map((item) => (
-          <div key={item.id} className="flex items-center justify-between px-4 py-3 text-xs">
-            <div>
+          <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs">
+            <div className="min-w-0">
               <span className="font-semibold text-[#111111]">{item.label}</span>{" "}
-              <span className="font-mono text-[#4A3522]">({item.href})</span>
+              <span className="font-mono text-[#4A3522] break-all">({item.href})</span>
             </div>
-            <div className="flex gap-2">
+            <div className="flex shrink-0 gap-2">
               <button type="button" onClick={() => toggleVisible(item)} className="border px-2.5 py-1">
                 {item.isVisible ? "Visible" : "Hidden"}
               </button>

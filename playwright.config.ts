@@ -17,9 +17,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run start -- --port 3005",
+    command: "rm -rf .tdd-data && npm run start -- --port 3005",
     url: "http://127.0.0.1:3005/api/health",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 60_000,
   },
 });

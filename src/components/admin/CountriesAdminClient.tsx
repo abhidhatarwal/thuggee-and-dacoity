@@ -89,12 +89,12 @@ export function CountriesAdminClient({ countries, regions }: { countries: Countr
 
       <div className="border border-[#4A3522] bg-[#E4DDD0] divide-y divide-[#4A3522]/25">
         {countries.map((c) => (
-          <div key={c.id} className="flex items-center justify-between px-4 py-3 text-xs">
-            <div>
+          <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs">
+            <div className="min-w-0">
               <p className="font-semibold text-[#111111]">{c.name} ({c.isoCode})</p>
               <p className="text-[#4A3522]">{c.regionName} · {c.capital}</p>
             </div>
-            <a href={`/intelligence/countries/${c.slug}`} className="underline text-[#111111]">View Dossier</a>
+            <a href={`/intelligence/countries/${c.slug}`} className="shrink-0 underline text-[#111111]">View Dossier</a>
           </div>
         ))}
       </div>

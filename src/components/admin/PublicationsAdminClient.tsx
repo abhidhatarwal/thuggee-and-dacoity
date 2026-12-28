@@ -88,23 +88,23 @@ export function PublicationsAdminClient({
         <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Publications Repository</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="border border-[#4A3522] bg-[#E4DDD0] p-6 space-y-4">
+      <form onSubmit={handleSubmit} className="border border-[#4A3522] bg-[#E4DDD0] p-4 sm:p-6 space-y-4">
         <h2 className="text-base font-bold tracking-wider text-[#111111] uppercase">Publish New Document</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <input required placeholder="Publication Title *" value={title} onChange={(e) => { setTitle(e.target.value); setSlug(slugifyText(e.target.value)); }} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-sm" />
-          <input required placeholder="URL Slug *" value={slug} onChange={(e) => setSlug(slugifyText(e.target.value))} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-mono" />
-          <input required placeholder="Author Name *" value={authorName} onChange={(e) => setAuthorName(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-sm" />
-          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs">
+          <input required placeholder="Publication Title *" value={title} onChange={(e) => { setTitle(e.target.value); setSlug(slugifyText(e.target.value)); }} className="w-full min-w-0 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-sm" />
+          <input required placeholder="URL Slug *" value={slug} onChange={(e) => setSlug(slugifyText(e.target.value))} className="w-full min-w-0 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-mono" />
+          <input required placeholder="Author Name *" value={authorName} onChange={(e) => setAuthorName(e.target.value)} className="w-full min-w-0 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-sm" />
+          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="w-full min-w-0 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs">
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <select value={researchAreaId} onChange={(e) => setResearchAreaId(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs">
+          <select value={researchAreaId} onChange={(e) => setResearchAreaId(e.target.value)} className="w-full min-w-0 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs">
             {researchAreas.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
-          <div className="grid grid-cols-2 gap-2">
-            <input type="number" value={publicationYear} onChange={(e) => setPublicationYear(Number(e.target.value))} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" placeholder="Year" />
-            <input type="number" value={pageCount} onChange={(e) => setPageCount(Number(e.target.value))} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" placeholder="Pages" />
+          <div className="grid grid-cols-2 gap-2 min-w-0">
+            <input type="number" value={publicationYear} onChange={(e) => setPublicationYear(Number(e.target.value))} className="w-full min-w-0 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" placeholder="Year" />
+            <input type="number" value={pageCount} onChange={(e) => setPageCount(Number(e.target.value))} className="w-full min-w-0 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" placeholder="Pages" />
           </div>
-          <input placeholder="DOI (optional)" value={doi} onChange={(e) => setDoi(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
+          <input placeholder="DOI (optional)" value={doi} onChange={(e) => setDoi(e.target.value)} className="w-full min-w-0 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
           <label className="flex items-center gap-2 text-xs">
             <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
             Publicly downloadable
@@ -114,9 +114,9 @@ export function PublicationsAdminClient({
         <textarea required rows={3} placeholder="Executive Abstract *" value={abstract} onChange={(e) => setAbstract(e.target.value)} className="w-full border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-sm" />
 
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <label className="text-xs font-semibold text-[#111111]">
+          <label className="max-w-full text-xs font-semibold text-[#111111]">
             Attach PDF (max 4 MB):{" "}
-            <input type="file" accept="application/pdf" onChange={handlePdfUpload} className="ml-2 text-xs" />
+            <input type="file" accept="application/pdf" onChange={handlePdfUpload} className="mt-1 block max-w-full text-xs sm:mt-0 sm:ml-2 sm:inline-block" />
           </label>
           <button type="submit" className="bg-[#2C1E12] px-5 py-2.5 text-xs font-semibold text-[#EDE7DB] uppercase">
             Publish Document

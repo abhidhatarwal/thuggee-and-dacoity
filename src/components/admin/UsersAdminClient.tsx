@@ -544,14 +544,14 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
           </div>
 
           <div className="grid gap-3 sm:grid-cols-12 items-center">
-            <div className="sm:col-span-5 flex gap-2">
+            <div className="sm:col-span-5 min-w-0 flex flex-wrap sm:flex-nowrap gap-2">
               <input
                 type="text"
                 minLength={10}
                 placeholder={isSuperAdmin ? "Temporary Password (blank = auto-generate)" : "Initial Password (10+ chars)"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="flex-1 min-w-0 border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-mono"
+                className="flex-1 min-w-0 w-full border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs font-mono"
               />
               {isSuperAdmin && (
                 <button
@@ -565,7 +565,7 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
             </div>
 
             {isSuperAdmin && (
-              <div className="sm:col-span-4 flex flex-wrap gap-4 text-xs">
+              <div className="sm:col-span-4 min-w-0 flex flex-wrap gap-4 text-xs">
                 <label className="flex items-center gap-1.5">
                   <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} />
                   Send onboarding email
@@ -583,7 +583,7 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
               </div>
             )}
 
-            <div className={isSuperAdmin ? "sm:col-span-3 flex justify-end" : "sm:col-span-7 flex justify-end"}>
+            <div className={isSuperAdmin ? "sm:col-span-3 min-w-0 flex sm:justify-end" : "sm:col-span-7 min-w-0 flex sm:justify-end"}>
               <button
                 type="submit"
                 disabled={busy}
