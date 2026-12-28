@@ -1,5 +1,7 @@
 import React from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { canAccessAdminModule } from "@/lib/security";
 import { getCurrentSession } from "@/lib/services/auth";
 import { listArticlesForStaff } from "@/lib/services/repository";
 import { formatInstitutionalDate } from "@/lib/utils";
@@ -8,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminArticlesPage() {
   const session = await getCurrentSession();
-  if (!session) return null;
+  if (!session || !canAccessAdminModule(session.user.roleSlug, "articles")) redirect("/admin");
   const articles = await listArticlesForStaff(session.user);
 
   return (

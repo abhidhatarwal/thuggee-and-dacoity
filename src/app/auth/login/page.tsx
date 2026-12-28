@@ -31,7 +31,8 @@ function LoginFormInner() {
         return;
       }
 
-      const fallback = data.user.roleSlug === "subscriber" ? "/account" : "/admin";
+      const fallback =
+        data.user.roleSlug === "reader" || data.user.roleSlug === "subscriber" ? "/account" : "/admin";
       const destination = redirectTarget
         ? sanitizeInternalRedirectPath(redirectTarget, fallback)
         : fallback;

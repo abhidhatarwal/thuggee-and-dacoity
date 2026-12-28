@@ -1,7 +1,7 @@
-import { hasMinimumRole } from "./rbac";
-import type { RoleSlug } from "./types";
+import { canAccessAdminModule, normalizeRoleSlug, type AdminModuleKey } from "./rbac";
+import type { PrimaryRoleSlug, RoleSlug } from "./types";
 
-export type StaffRoleKey = "super_admin" | "admin" | "editor" | "researcher";
+export type StaffRoleKey = Exclude<PrimaryRoleSlug, "reader">;
 
 export type OverviewSectionKey =
   | "metricsGrid"
@@ -16,7 +16,16 @@ export interface RolePortalVisibilityConfig {
 
 export type PortalVisibilityMap = Record<StaffRoleKey, RolePortalVisibilityConfig>;
 
-export const STAFF_ROLE_KEYS: StaffRoleKey[] = ["super_admin", "admin", "editor", "researcher"];
+export const STAFF_ROLE_KEYS: StaffRoleKey[] = [
+  "ceo",
+  "coo",
+  "operations",
+  "research",
+  "outreach",
+  "publications",
+  "editor",
+  "author",
+];
 
 export const OVERVIEW_SECTION_DEFINITIONS: Array<{
   key: OverviewSectionKey;
@@ -26,7 +35,7 @@ export const OVERVIEW_SECTION_DEFINITIONS: Array<{
   {
     key: "metricsGrid",
     label: "Metrics Summary Grid",
-    description: "Top counter cards (published articles, papers, subscribers, downloads, enquiries, events, reviews).",
+    description: "Top counter cards relevant to each department's operational scope.",
   },
   {
     key: "recentManuscripts",
@@ -48,35 +57,35 @@ export const OVERVIEW_SECTION_DEFINITIONS: Array<{
 export const PORTAL_NAV_DEFINITIONS: Array<{
   label: string;
   href: string;
-  minRole: RoleSlug;
+  moduleKey: AdminModuleKey;
 }> = [
-  { label: "Overview", href: "/admin", minRole: "researcher" },
-  { label: "Articles", href: "/admin/articles", minRole: "researcher" },
-  { label: "Editorial Reviews", href: "/admin/reviews", minRole: "researcher" },
-  { label: "Publications", href: "/admin/publications", minRole: "admin" },
-  { label: "Research Categories", href: "/admin/categories", minRole: "editor" },
-  { label: "Research Tags", href: "/admin/tags", minRole: "editor" },
-  { label: "Contributors", href: "/admin/contributors", minRole: "admin" },
-  { label: "Intelligence Desk", href: "/admin/intelligence", minRole: "editor" },
-  { label: "Country Profiles", href: "/admin/countries", minRole: "editor" },
-  { label: "Data & Datasets", href: "/admin/datasets", minRole: "editor" },
-  { label: "Events", href: "/admin/events", minRole: "admin" },
-  { label: "Registrations", href: "/admin/registrations", minRole: "admin" },
-  { label: "Newsletter", href: "/admin/newsletter", minRole: "admin" },
-  { label: "Contact Enquiries", href: "/admin/enquiries", minRole: "admin" },
-  { label: "Media Library", href: "/admin/media", minRole: "researcher" },
-  { label: "Users & Permissions", href: "/admin/users", minRole: "admin" },
-  { label: "Website Pages", href: "/admin/pages", minRole: "admin" },
-  { label: "Navigation", href: "/admin/navigation", minRole: "admin" },
-  { label: "SEO Management", href: "/admin/seo", minRole: "editor" },
-  { label: "Analytics", href: "/admin/analytics", minRole: "admin" },
-  { label: "Audit Logs", href: "/admin/audit-logs", minRole: "super_admin" },
-  { label: "Organisation Chart", href: "/admin/org-chart", minRole: "super_admin" },
-  { label: "General Settings", href: "/admin/settings", minRole: "admin" },
+  { label: "Overview", href: "/admin", moduleKey: "overview" },
+  { label: "Articles", href: "/admin/articles", moduleKey: "articles" },
+  { label: "Editorial Reviews", href: "/admin/reviews", moduleKey: "reviews" },
+  { label: "Publications", href: "/admin/publications", moduleKey: "publications" },
+  { label: "Research Categories", href: "/admin/categories", moduleKey: "categories" },
+  { label: "Research Tags", href: "/admin/tags", moduleKey: "tags" },
+  { label: "Contributors", href: "/admin/contributors", moduleKey: "contributors" },
+  { label: "Intelligence Desk", href: "/admin/intelligence", moduleKey: "intelligence" },
+  { label: "Country Profiles", href: "/admin/countries", moduleKey: "countries" },
+  { label: "Data & Datasets", href: "/admin/datasets", moduleKey: "datasets" },
+  { label: "Events", href: "/admin/events", moduleKey: "events" },
+  { label: "Registrations", href: "/admin/registrations", moduleKey: "registrations" },
+  { label: "Newsletter", href: "/admin/newsletter", moduleKey: "newsletter" },
+  { label: "Contact Enquiries", href: "/admin/enquiries", moduleKey: "enquiries" },
+  { label: "Media Library", href: "/admin/media", moduleKey: "media" },
+  { label: "Users & Permissions", href: "/admin/users", moduleKey: "users" },
+  { label: "Website Pages", href: "/admin/pages", moduleKey: "pages" },
+  { label: "Navigation", href: "/admin/navigation", moduleKey: "navigation" },
+  { label: "SEO Management", href: "/admin/seo", moduleKey: "seo" },
+  { label: "Analytics", href: "/admin/analytics", moduleKey: "analytics" },
+  { label: "Audit Logs", href: "/admin/audit-logs", moduleKey: "audit-logs" },
+  { label: "Organisation Chart", href: "/admin/org-chart", moduleKey: "org-chart" },
+  { label: "General Settings", href: "/admin/settings", moduleKey: "settings" },
 ];
 
 export const DEFAULT_PORTAL_VISIBILITY: PortalVisibilityMap = {
-  super_admin: {
+  ceo: {
     overviewSections: {
       metricsGrid: true,
       recentManuscripts: true,
@@ -85,12 +94,48 @@ export const DEFAULT_PORTAL_VISIBILITY: PortalVisibilityMap = {
     },
     hiddenPages: [],
   },
-  admin: {
+  coo: {
     overviewSections: {
       metricsGrid: true,
       recentManuscripts: true,
       operationalActions: true,
       activitySummary: true,
+    },
+    hiddenPages: [],
+  },
+  operations: {
+    overviewSections: {
+      metricsGrid: true,
+      recentManuscripts: false,
+      operationalActions: true,
+      activitySummary: true,
+    },
+    hiddenPages: [],
+  },
+  research: {
+    overviewSections: {
+      metricsGrid: true,
+      recentManuscripts: true,
+      operationalActions: true,
+      activitySummary: false,
+    },
+    hiddenPages: [],
+  },
+  outreach: {
+    overviewSections: {
+      metricsGrid: true,
+      recentManuscripts: false,
+      operationalActions: true,
+      activitySummary: true,
+    },
+    hiddenPages: [],
+  },
+  publications: {
+    overviewSections: {
+      metricsGrid: true,
+      recentManuscripts: true,
+      operationalActions: true,
+      activitySummary: false,
     },
     hiddenPages: [],
   },
@@ -103,7 +148,7 @@ export const DEFAULT_PORTAL_VISIBILITY: PortalVisibilityMap = {
     },
     hiddenPages: [],
   },
-  researcher: {
+  author: {
     overviewSections: {
       metricsGrid: false,
       recentManuscripts: true,
@@ -116,19 +161,31 @@ export const DEFAULT_PORTAL_VISIBILITY: PortalVisibilityMap = {
 
 export function normalizePortalVisibility(raw: unknown): PortalVisibilityMap {
   const input = (raw && typeof raw === "object" ? raw : {}) as Partial<
-    Record<StaffRoleKey, Partial<RolePortalVisibilityConfig>>
+    Record<StaffRoleKey | "super_admin" | "admin" | "researcher", Partial<RolePortalVisibilityConfig>>
   >;
   const result = {} as PortalVisibilityMap;
 
+  const fallbackSource: Record<StaffRoleKey, Partial<RolePortalVisibilityConfig> | undefined> = {
+    ceo: input.ceo ?? input.super_admin,
+    coo: input.coo ?? input.super_admin,
+    operations: input.operations ?? input.admin,
+    research: input.research ?? input.editor,
+    outreach: input.outreach ?? input.admin,
+    publications: input.publications ?? input.editor,
+    editor: input.editor,
+    author: input.author ?? input.researcher,
+  };
+
   for (const roleKey of STAFF_ROLE_KEYS) {
     const defaults = DEFAULT_PORTAL_VISIBILITY[roleKey];
-    const roleRaw = input[roleKey];
+    const roleRaw = fallbackSource[roleKey];
     const rawSections = (roleRaw?.overviewSections ?? {}) as Partial<Record<OverviewSectionKey, unknown>>;
     const rawHidden = Array.isArray(roleRaw?.hiddenPages) ? roleRaw.hiddenPages : defaults.hiddenPages;
 
     const validHrefs = new Set(
-      PORTAL_NAV_DEFINITIONS.filter((n) => hasMinimumRole(roleKey, n.minRole)).map((n) => n.href)
+      PORTAL_NAV_DEFINITIONS.filter((n) => canAccessAdminModule(roleKey, n.moduleKey)).map((n) => n.href)
     );
+    const isExec = roleKey === "ceo" || roleKey === "coo";
     const hiddenPages = Array.from(
       new Set(
         rawHidden.filter(
@@ -136,7 +193,7 @@ export function normalizePortalVisibility(raw: unknown): PortalVisibilityMap {
             typeof href === "string" &&
             validHrefs.has(href) &&
             href !== "/admin" &&
-            !(roleKey === "super_admin" && href === "/admin/settings")
+            !(isExec && href === "/admin/settings")
         )
       )
     );
@@ -172,8 +229,9 @@ export function getRolePortalVisibility(
   portalVisibility?: PortalVisibilityMap | null
 ): RolePortalVisibilityConfig {
   const normalized = normalizePortalVisibility(portalVisibility);
-  if (roleSlug === "super_admin" || roleSlug === "admin" || roleSlug === "editor" || roleSlug === "researcher") {
-    return normalized[roleSlug];
+  const key = normalizeRoleSlug(roleSlug);
+  if (key !== "reader") {
+    return normalized[key];
   }
   return {
     overviewSections: {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { renderSafeMarkdownHtml } from "@/lib/security";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { sendInstitutionalEmail } from "@/lib/services/email";
 import {
   createNewsletterCampaign,
@@ -11,7 +11,7 @@ import { newsletterCampaignSchema } from "@/lib/validation";
 
 export async function GET() {
   try {
-    await requireRole("admin");
+    await requireModuleAccess("newsletter");
     const [campaigns, subscribers] = await Promise.all([
       listNewsletterCampaignsAdmin(),
       listNewsletterSubscribersAdmin(),
@@ -27,7 +27,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const session = await requireRole("admin");
+    const session = await requireModuleAccess("newsletter");
     const body = await req.json().catch(() => null);
     const parsed = newsletterCampaignSchema.safeParse(body);
     if (!parsed.success) {

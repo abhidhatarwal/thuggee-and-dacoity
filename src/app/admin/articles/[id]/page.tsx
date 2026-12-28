@@ -1,6 +1,7 @@
 import React from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArticleEditorClient } from "@/components/admin/ArticleEditorClient";
+import { canAccessAdminModule } from "@/lib/security";
 import { getCurrentSession } from "@/lib/services/auth";
 import {
   getArticleByIdForStaff,
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function EditArticlePage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getCurrentSession();
-  if (!session) return null;
+  if (!session || !canAccessAdminModule(session.user.roleSlug, "articles")) redirect("/admin");
   const { id } = await params;
 
   const [article, versions, categories, researchAreas, contributors] = await Promise.all([

@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { sendInstitutionalEmail } from "@/lib/services/email";
 import { transitionArticleWorkflow } from "@/lib/services/repository";
 import { editorialDecisionSchema } from "@/lib/validation";
 
 export async function POST(req: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const session = await requireRole("researcher");
+    const session = await requireModuleAccess("articles");
     const { id } = await context.params;
     const body = await req.json().catch(() => null);
     const parsed = editorialDecisionSchema.safeParse(body);

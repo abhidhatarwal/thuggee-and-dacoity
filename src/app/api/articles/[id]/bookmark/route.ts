@@ -4,7 +4,7 @@ import { toggleSavedArticle } from "@/lib/services/repository";
 
 export async function POST(_req: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const session = await requireRole("subscriber");
+    const session = await requireRole("reader");
     const { id } = await context.params;
     const result = await toggleSavedArticle(session.user.id, id);
     return NextResponse.json(result);

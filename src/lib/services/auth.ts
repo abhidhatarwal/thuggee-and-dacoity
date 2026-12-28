@@ -1,7 +1,15 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { mutateLocalStore, readLocalStore } from "../data/local-store";
-import { hashPassword, hasMinimumRole, signSessionToken, verifyPassword, verifySessionToken } from "../security";
+import {
+  canAccessAdminModule,
+  hashPassword,
+  hasMinimumRole,
+  signSessionToken,
+  verifyPassword,
+  verifySessionToken,
+  type AdminModuleKey,
+} from "../security";
 import { isSupabaseConfigured } from "../supabase/config";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "../supabase/server";
 import type { RoleSlug, UserProfile } from "../types";
@@ -69,6 +77,17 @@ export async function requireRole(minimumRole: RoleSlug): Promise<AuthSession> {
   }
   if (!hasMinimumRole(session.user.roleSlug, minimumRole)) {
     throw new AuthError("Forbidden: insufficient role permissions.", 403);
+  }
+  return session;
+}
+
+export async function requireModuleAccess(moduleKey: AdminModuleKey): Promise<AuthSession> {
+  const session = await getCurrentSession();
+  if (!session) {
+    throw new AuthError("Authentication required.", 401);
+  }
+  if (!canAccessAdminModule(session.user.roleSlug, moduleKey)) {
+    throw new AuthError("Forbidden: role does not have access to this module.", 403);
   }
   return session;
 }
@@ -174,7 +193,7 @@ export async function registerSubscriberAccount(params: {
           id: data.user.id,
           email: cleanEmail,
           full_name: params.fullName,
-          role_slug: "subscriber",
+          role_slug: "reader",
           is_active: true,
           email_verified: false,
         },
@@ -187,7 +206,7 @@ export async function registerSubscriberAccount(params: {
         id: data.user.id,
         email: cleanEmail,
         fullName: params.fullName,
-        roleSlug: "subscriber",
+        roleSlug: "reader",
         isActive: true,
         emailVerified: false,
         createdAt: new Date().toISOString(),
@@ -205,7 +224,7 @@ export async function registerSubscriberAccount(params: {
       id: crypto.randomUUID(),
       email: cleanEmail,
       fullName: params.fullName.trim(),
-      roleSlug: "subscriber" as const,
+      roleSlug: "reader" as const,
       isActive: true,
       emailVerified: false,
       createdAt: new Date().toISOString(),

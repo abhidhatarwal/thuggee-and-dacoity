@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Bookmark, ShieldCheck } from "lucide-react";
-import { getRoleDisplayName, getRolePortalLabel } from "@/lib/rbac";
+import { getRoleDisplayName, getRolePortalLabel, isStaffRole } from "@/lib/rbac";
 import { getCurrentSession } from "@/lib/services/auth";
 import { listPublishedArticles, listSavedArticleIds } from "@/lib/services/repository";
 import { SignOutButton } from "@/components/auth/SignOutButton";
@@ -34,7 +34,7 @@ export default async function AccountPage() {
             <p className="text-xs text-[#2C1E12]">{session.user.email}</p>
           </div>
           <div className="flex items-center gap-3">
-            {session.user.roleSlug !== "subscriber" && (
+            {isStaffRole(session.user.roleSlug) && (
               <Link
                 href="/admin"
                 className="inline-flex items-center gap-1.5 border border-[#2C1E12] bg-[#2C1E12] px-4 py-2 text-xs font-bold text-[#EDE7DB] uppercase hover:bg-[#111111]"

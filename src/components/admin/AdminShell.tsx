@@ -30,42 +30,42 @@ import {
   X,
 } from "lucide-react";
 import { getRolePortalVisibility, type PortalVisibilityMap } from "@/lib/portal-visibility";
-import { getRoleDisplayName, getRolePortalLabel, hasMinimumRole } from "@/lib/rbac";
-import type { RoleSlug, UserProfile } from "@/lib/types";
+import { canAccessAdminModule, getRoleDisplayName, getRolePortalLabel, type AdminModuleKey } from "@/lib/rbac";
+import type { UserProfile } from "@/lib/types";
 import { SignOutButton } from "../auth/SignOutButton";
 import { TddLogo } from "../ui/TddLogo";
 
 interface NavDef {
   label: string;
   href: string;
-  minRole: RoleSlug;
+  moduleKey: AdminModuleKey;
   icon: React.ComponentType<{ className?: string }>;
 }
 
 const ADMIN_NAV: NavDef[] = [
-  { label: "Overview", href: "/admin", minRole: "researcher", icon: LayoutDashboard },
-  { label: "Articles", href: "/admin/articles", minRole: "researcher", icon: FileText },
-  { label: "Editorial Reviews", href: "/admin/reviews", minRole: "researcher", icon: CheckSquare },
-  { label: "Publications", href: "/admin/publications", minRole: "admin", icon: BookOpen },
-  { label: "Research Categories", href: "/admin/categories", minRole: "editor", icon: FolderTree },
-  { label: "Research Tags", href: "/admin/tags", minRole: "editor", icon: Tag },
-  { label: "Contributors", href: "/admin/contributors", minRole: "admin", icon: Users },
-  { label: "Intelligence Desk", href: "/admin/intelligence", minRole: "editor", icon: Compass },
-  { label: "Country Profiles", href: "/admin/countries", minRole: "editor", icon: Globe },
-  { label: "Data & Datasets", href: "/admin/datasets", minRole: "editor", icon: Database },
-  { label: "Events", href: "/admin/events", minRole: "admin", icon: Calendar },
-  { label: "Registrations", href: "/admin/registrations", minRole: "admin", icon: Users },
-  { label: "Newsletter", href: "/admin/newsletter", minRole: "admin", icon: Mail },
-  { label: "Contact Enquiries", href: "/admin/enquiries", minRole: "admin", icon: MessageSquare },
-  { label: "Media Library", href: "/admin/media", minRole: "researcher", icon: ImageIcon },
-  { label: "Users & Permissions", href: "/admin/users", minRole: "admin", icon: Shield },
-  { label: "Website Pages", href: "/admin/pages", minRole: "admin", icon: FileText },
-  { label: "Navigation", href: "/admin/navigation", minRole: "admin", icon: Navigation },
-  { label: "SEO Management", href: "/admin/seo", minRole: "editor", icon: Search },
-  { label: "Analytics", href: "/admin/analytics", minRole: "admin", icon: BarChart3 },
-  { label: "Audit Logs", href: "/admin/audit-logs", minRole: "super_admin", icon: History },
-  { label: "Organisation Chart", href: "/admin/org-chart", minRole: "super_admin", icon: Network },
-  { label: "General Settings", href: "/admin/settings", minRole: "admin", icon: Settings },
+  { label: "Overview", href: "/admin", moduleKey: "overview", icon: LayoutDashboard },
+  { label: "Articles", href: "/admin/articles", moduleKey: "articles", icon: FileText },
+  { label: "Editorial Reviews", href: "/admin/reviews", moduleKey: "reviews", icon: CheckSquare },
+  { label: "Publications", href: "/admin/publications", moduleKey: "publications", icon: BookOpen },
+  { label: "Research Categories", href: "/admin/categories", moduleKey: "categories", icon: FolderTree },
+  { label: "Research Tags", href: "/admin/tags", moduleKey: "tags", icon: Tag },
+  { label: "Contributors", href: "/admin/contributors", moduleKey: "contributors", icon: Users },
+  { label: "Intelligence Desk", href: "/admin/intelligence", moduleKey: "intelligence", icon: Compass },
+  { label: "Country Profiles", href: "/admin/countries", moduleKey: "countries", icon: Globe },
+  { label: "Data & Datasets", href: "/admin/datasets", moduleKey: "datasets", icon: Database },
+  { label: "Events", href: "/admin/events", moduleKey: "events", icon: Calendar },
+  { label: "Registrations", href: "/admin/registrations", moduleKey: "registrations", icon: Users },
+  { label: "Newsletter", href: "/admin/newsletter", moduleKey: "newsletter", icon: Mail },
+  { label: "Contact Enquiries", href: "/admin/enquiries", moduleKey: "enquiries", icon: MessageSquare },
+  { label: "Media Library", href: "/admin/media", moduleKey: "media", icon: ImageIcon },
+  { label: "Users & Permissions", href: "/admin/users", moduleKey: "users", icon: Shield },
+  { label: "Website Pages", href: "/admin/pages", moduleKey: "pages", icon: FileText },
+  { label: "Navigation", href: "/admin/navigation", moduleKey: "navigation", icon: Navigation },
+  { label: "SEO Management", href: "/admin/seo", moduleKey: "seo", icon: Search },
+  { label: "Analytics", href: "/admin/analytics", moduleKey: "analytics", icon: BarChart3 },
+  { label: "Audit Logs", href: "/admin/audit-logs", moduleKey: "audit-logs", icon: History },
+  { label: "Organisation Chart", href: "/admin/org-chart", moduleKey: "org-chart", icon: Network },
+  { label: "General Settings", href: "/admin/settings", moduleKey: "settings", icon: Settings },
 ];
 
 export function AdminShell({
@@ -84,7 +84,7 @@ export function AdminShell({
   const roleVisibility = getRolePortalVisibility(user.roleSlug, portalVisibility);
   const hiddenSet = new Set(roleVisibility.hiddenPages);
   const visibleNav = ADMIN_NAV.filter(
-    (item) => hasMinimumRole(user.roleSlug, item.minRole) && !hiddenSet.has(item.href)
+    (item) => canAccessAdminModule(user.roleSlug, item.moduleKey) && !hiddenSet.has(item.href)
   );
   const isRouteHidden =
     pathname !== "/admin" &&

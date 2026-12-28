@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { upsertCountryProfile, upsertDataset, upsertIntelligenceEntry } from "@/lib/services/repository";
 
 const entrySchema = z.object({
@@ -59,7 +59,7 @@ const datasetSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const session = await requireRole("editor");
+    const session = await requireModuleAccess("intelligence");
     const body = await req.json().catch(() => null);
 
     if (body?.kind === "intelligence_entry") {

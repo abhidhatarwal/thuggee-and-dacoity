@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { checkRateLimitAsync, hashIpAddress } from "@/lib/security";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { getAnalyticsSummaryAdmin, recordPageView } from "@/lib/services/repository";
 
 export async function GET() {
   try {
-    await requireRole("admin");
+    await requireModuleAccess("analytics");
     const summary = await getAnalyticsSummaryAdmin();
     return NextResponse.json({ summary });
   } catch (err) {

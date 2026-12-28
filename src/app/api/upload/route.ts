@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyUploadedBinarySignature } from "@/lib/security";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { saveUploadedMediaAsset } from "@/lib/services/repository";
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -14,7 +14,7 @@ const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB limit for server upload saf
 
 export async function POST(req: Request) {
   try {
-    const session = await requireRole("researcher");
+    const session = await requireModuleAccess("media");
     const formData = await req.formData();
     const file = formData.get("file");
     const altText = String(formData.get("altText") || "");

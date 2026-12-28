@@ -8,6 +8,7 @@ import {
   estimateReadingTimeMinutes,
   hasMinimumRole,
   hashPassword,
+  isAuthorRole,
 } from "../security";
 import { isSupabaseConfigured } from "../supabase/config";
 import * as sb from "./supabase-repository";
@@ -345,7 +346,7 @@ export async function listArticlesForStaff(user: UserProfile): Promise<Article[]
   if (isSupabaseConfigured()) return sb.sbListArticlesForStaff(user);
   const store = readLocalStore();
   let items = store.articles.map((a) => hydrateArticle(a, store));
-  if (user.roleSlug === "researcher") {
+  if (isAuthorRole(user.roleSlug)) {
     items = items.filter((a) => a.createdBy === user.id);
   }
   return items.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
@@ -356,7 +357,7 @@ export async function getArticleByIdForStaff(user: UserProfile, id: string): Pro
   const store = readLocalStore();
   const found = store.articles.find((a) => a.id === id);
   if (!found) return null;
-  if (user.roleSlug === "researcher" && found.createdBy !== user.id) {
+  if (isAuthorRole(user.roleSlug) && found.createdBy !== user.id) {
     return null;
   }
   return hydrateArticle(found, store);
@@ -380,7 +381,7 @@ export async function upsertArticle(
   const targetStatus: ArticleStatus = input.status ?? existing?.status ?? "draft";
   const fromStatus: ArticleStatus = existing?.status ?? "draft";
 
-  if (existing && actor.roleSlug === "researcher" && existing.createdBy !== actor.id) {
+  if (existing && isAuthorRole(actor.roleSlug) && existing.createdBy !== actor.id) {
     return { success: false, error: "Authors can only edit their own submissions.", status: 403 };
   }
 
@@ -504,8 +505,8 @@ export async function transitionArticleWorkflow(
   const existing = store.articles.find((a) => a.id === articleId);
   if (!existing) return { success: false, error: "Article not found.", status: 404 };
 
-  if (actor.roleSlug === "researcher" && existing.createdBy !== actor.id) {
-    return { success: false, error: "Researchers may only submit their own articles.", status: 403 };
+  if (isAuthorRole(actor.roleSlug) && existing.createdBy !== actor.id) {
+    return { success: false, error: "Authors may only submit their own articles.", status: 403 };
   }
 
   const check = canTransitionArticleStatus(actor.roleSlug, existing.status, toStatus);

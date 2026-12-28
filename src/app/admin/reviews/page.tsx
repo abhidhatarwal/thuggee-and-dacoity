@@ -1,5 +1,7 @@
 import React from "react";
+import { redirect } from "next/navigation";
 import { EditorialReviewClient } from "@/components/admin/EditorialReviewClient";
+import { canAccessAdminModule, isAuthorRole } from "@/lib/security";
 import { getCurrentSession } from "@/lib/services/auth";
 import { listArticlesForStaff, listEditorialReviews } from "@/lib/services/repository";
 
@@ -7,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminReviewsPage() {
   const session = await getCurrentSession();
-  if (!session) return null;
+  if (!session || !canAccessAdminModule(session.user.roleSlug, "reviews")) redirect("/admin");
 
   const [articles, allReviews] = await Promise.all([
     listArticlesForStaff(session.user),
@@ -16,7 +18,7 @@ export default async function AdminReviewsPage() {
 
   const allowedIds = new Set(articles.map((a) => a.id));
   const reviews =
-    session.user.roleSlug === "researcher"
+    isAuthorRole(session.user.roleSlug)
       ? allReviews.filter((r) => allowedIds.has(r.articleId))
       : allReviews;
 

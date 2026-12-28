@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { createArticleCategory, createArticleTag } from "@/lib/services/repository";
 
 const taxonomySchema = z.object({
@@ -12,7 +12,7 @@ const taxonomySchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const session = await requireRole("editor");
+    const session = await requireModuleAccess("categories");
     const body = await req.json().catch(() => null);
     const parsed = taxonomySchema.safeParse(body);
     if (!parsed.success) {

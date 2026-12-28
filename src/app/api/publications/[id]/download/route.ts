@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildDemonstrationPdfBuffer, readLocalUpload } from "@/lib/data/local-store";
-import { hasMinimumRole, sanitizeContentDispositionFilename } from "@/lib/security";
+import { isStaffRole, sanitizeContentDispositionFilename } from "@/lib/security";
 import { getCurrentSession } from "@/lib/services/auth";
 import { getPublicationById, recordPublicationDownload } from "@/lib/services/repository";
 import { sbDownloadStorageFile } from "@/lib/services/supabase-repository";
@@ -16,7 +16,7 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
   // Enforce permission check for non-public or unpublished documents
   if (!pub.isPublic || pub.status !== "published") {
     const session = await getCurrentSession();
-    if (!session || !hasMinimumRole(session.user.roleSlug, "researcher")) {
+    if (!session || !isStaffRole(session.user.roleSlug)) {
       return NextResponse.json({ error: "Forbidden: restricted document requires staff authorization." }, { status: 403 });
     }
   }

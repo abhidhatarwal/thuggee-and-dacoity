@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildAnalyticsSummary, createInitialSeedData } from "../data/seed-data";
-import { buildCitations, canActorAssignRole, canTransitionArticleStatus, estimateReadingTimeMinutes, hasMinimumRole } from "../security";
+import { buildCitations, canActorAssignRole, canTransitionArticleStatus, estimateReadingTimeMinutes, hasMinimumRole, isAuthorRole } from "../security";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "../supabase/server";
 import type {
   AnalyticsSummary,
@@ -647,7 +647,7 @@ export async function sbListArticlesForStaff(user: UserProfile): Promise<Article
     loadArticleLookups(db),
   ]);
   let items = (data ?? []).map((row) => mapArticleRow(row, lookups.contributors, lookups.categories, lookups.areas));
-  if (user.roleSlug === "researcher") {
+  if (isAuthorRole(user.roleSlug)) {
     items = items.filter((a) => a.createdBy === user.id);
   }
   return items;
@@ -660,7 +660,7 @@ export async function sbGetArticleByIdForStaff(user: UserProfile, id: string): P
     loadArticleLookups(db),
   ]);
   if (!data) return null;
-  if (user.roleSlug === "researcher" && data.created_by !== user.id) return null;
+  if (isAuthorRole(user.roleSlug) && data.created_by !== user.id) return null;
   return mapArticleRow(data, lookups.contributors, lookups.categories, lookups.areas);
 }
 
@@ -682,7 +682,7 @@ export async function sbUpsertArticle(
   const targetStatus: ArticleStatus = input.status ?? (existing?.status as ArticleStatus) ?? "draft";
   const fromStatus: ArticleStatus = (existing?.status as ArticleStatus) ?? "draft";
 
-  if (existing && actor.roleSlug === "researcher" && existing.created_by !== actor.id) {
+  if (existing && isAuthorRole(actor.roleSlug) && existing.created_by !== actor.id) {
     return { success: false, error: "Authors can only edit their own submissions.", status: 403 };
   }
 
@@ -801,8 +801,8 @@ export async function sbTransitionArticleWorkflow(
   const { data: existing } = await db.from("articles").select("*").eq("id", articleId).single();
   if (!existing) return { success: false, error: "Article not found.", status: 404 };
 
-  if (actor.roleSlug === "researcher" && existing.created_by !== actor.id) {
-    return { success: false, error: "Researchers may only submit their own articles.", status: 403 };
+  if (isAuthorRole(actor.roleSlug) && existing.created_by !== actor.id) {
+    return { success: false, error: "Authors may only submit their own articles.", status: 403 };
   }
 
   const check = canTransitionArticleStatus(actor.roleSlug, existing.status as ArticleStatus, toStatus);

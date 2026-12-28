@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { readLocalUpload } from "@/lib/data/local-store";
-import { hasMinimumRole, sanitizeContentDispositionFilename } from "@/lib/security";
+import { isStaffRole, sanitizeContentDispositionFilename } from "@/lib/security";
 import { getCurrentSession } from "@/lib/services/auth";
 import { listMediaAssetsAdmin } from "@/lib/services/repository";
 import { sbDownloadStorageFile } from "@/lib/services/supabase-repository";
@@ -16,7 +16,7 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
 
   if (asset.isPrivate) {
     const session = await getCurrentSession();
-    if (!session || !hasMinimumRole(session.user.roleSlug, "researcher")) {
+    if (!session || !isStaffRole(session.user.roleSlug)) {
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     }
   }

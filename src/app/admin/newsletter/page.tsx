@@ -1,7 +1,7 @@
 import React from "react";
 import { redirect } from "next/navigation";
 import { NewsletterAdminClient } from "@/components/admin/NewsletterAdminClient";
-import { canManageSiteAdministration } from "@/lib/security";
+import { canAccessAdminModule } from "@/lib/security";
 import { getCurrentSession } from "@/lib/services/auth";
 import {
   listNewsletterCampaignsAdmin,
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminNewsletterPage() {
   const session = await getCurrentSession();
-  if (!session || !canManageSiteAdministration(session.user.roleSlug)) redirect("/admin");
+  if (!session || !canAccessAdminModule(session.user.roleSlug, "newsletter")) redirect("/admin");
 
   const [subscribers, campaigns, articlesRes, publications] = await Promise.all([
     listNewsletterSubscribersAdmin(),

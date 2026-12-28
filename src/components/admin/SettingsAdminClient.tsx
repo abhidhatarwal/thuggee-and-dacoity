@@ -12,12 +12,12 @@ import {
   type PortalVisibilityMap,
   type StaffRoleKey,
 } from "@/lib/portal-visibility";
-import { getRoleDisplayName, hasMinimumRole } from "@/lib/rbac";
+import { canAccessAdminModule, getRoleDisplayName, isExecutiveRole } from "@/lib/rbac";
 import type { RoleSlug, SiteSettings } from "@/lib/types";
 
 export function SettingsAdminClient({
   initialSettings,
-  actorRole = "admin",
+  actorRole = "operations",
 }: {
   initialSettings: SiteSettings;
   actorRole?: RoleSlug;
@@ -28,16 +28,16 @@ export function SettingsAdminClient({
     portalVisibility: normalizePortalVisibility(initialSettings.portalVisibility),
   }));
   const [selectedRole, setSelectedRole] = useState<StaffRoleKey>(
-    actorRole === "super_admin" ? "editor" : "researcher"
+    isExecutiveRole(actorRole) ? "editor" : "author"
   );
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const portalVisibility: PortalVisibilityMap = normalizePortalVisibility(form.portalVisibility);
   const editableRoles: StaffRoleKey[] =
-    actorRole === "super_admin"
+    isExecutiveRole(actorRole)
       ? STAFF_ROLE_KEYS
-      : STAFF_ROLE_KEYS.filter((r) => r !== "super_admin");
+      : STAFF_ROLE_KEYS.filter((r) => r !== "ceo" && r !== "coo");
 
   const updateField = <K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -57,7 +57,7 @@ export function SettingsAdminClient({
 
   const togglePortalPage = (roleKey: StaffRoleKey, href: string) => {
     if (href === "/admin") return;
-    if (roleKey === "super_admin" && href === "/admin/settings") return;
+    if ((roleKey === "ceo" || roleKey === "coo") && href === "/admin/settings") return;
     const next = normalizePortalVisibility(portalVisibility);
     const currentHidden = new Set(next[roleKey].hiddenPages);
     if (currentHidden.has(href)) {
@@ -111,7 +111,7 @@ export function SettingsAdminClient({
 
   const activeRoleConfig = portalVisibility[selectedRole];
   const roleNavCandidates = PORTAL_NAV_DEFINITIONS.filter(
-    (item) => hasMinimumRole(selectedRole, item.minRole) && item.href !== "/admin"
+    (item) => canAccessAdminModule(selectedRole, item.moduleKey) && item.href !== "/admin"
   );
 
   return (
@@ -220,7 +220,7 @@ export function SettingsAdminClient({
           </p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {roleNavCandidates.map((item) => {
-              const isLocked = selectedRole === "super_admin" && item.href === "/admin/settings";
+              const isLocked = (selectedRole === "ceo" || selectedRole === "coo") && item.href === "/admin/settings";
               const isVisible = !activeRoleConfig.hiddenPages.includes(item.href);
               return (
                 <label

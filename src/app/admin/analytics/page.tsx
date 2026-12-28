@@ -1,6 +1,6 @@
 import React from "react";
 import { redirect } from "next/navigation";
-import { canManageSiteAdministration } from "@/lib/security";
+import { canAccessAdminModule } from "@/lib/security";
 import { getCurrentSession } from "@/lib/services/auth";
 import { getAnalyticsSummaryAdmin, listPublicPublications, listPublishedArticles } from "@/lib/services/repository";
 
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminAnalyticsPage() {
   const session = await getCurrentSession();
-  if (!session || !canManageSiteAdministration(session.user.roleSlug)) redirect("/admin");
+  if (!session || !canAccessAdminModule(session.user.roleSlug, "analytics")) redirect("/admin");
 
   const [summary, articlesRes, publications] = await Promise.all([
     getAnalyticsSummaryAdmin(),

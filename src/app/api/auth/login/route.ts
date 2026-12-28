@@ -5,8 +5,8 @@ import { loginSchema } from "@/lib/validation";
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
-  const rl = await checkRateLimitAsync(`login:${hashIpAddress(ip)}`, 15, 60_000);
-  if (!rl.allowed) {
+  const ipLimit = await checkRateLimitAsync(`login:ip:${hashIpAddress(ip)}`, 50, 60_000);
+  if (!ipLimit.allowed) {
     return NextResponse.json({ error: "Too many login attempts. Please wait a minute." }, { status: 429 });
   }
 
@@ -20,6 +20,15 @@ export async function POST(req: Request) {
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message || "Validation failed." }, { status: 400 });
+  }
+
+  const acctLimit = await checkRateLimitAsync(
+    `login:acct:${hashIpAddress(`${ip}:${parsed.data.email.trim().toLowerCase()}`)}`,
+    10,
+    60_000
+  );
+  if (!acctLimit.allowed) {
+    return NextResponse.json({ error: "Too many login attempts for this account. Please wait a minute." }, { status: 429 });
   }
 
   const auth = await authenticateWithPassword(parsed.data.email, parsed.data.password);

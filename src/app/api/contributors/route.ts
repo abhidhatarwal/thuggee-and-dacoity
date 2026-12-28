@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { sendInstitutionalEmail } from "@/lib/services/email";
 import { listContributors, upsertContributor } from "@/lib/services/repository";
 import { contributorUpsertSchema } from "@/lib/validation";
@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   if (searchParams.get("scope") === "admin") {
     try {
-      await requireRole("admin");
+      await requireModuleAccess("contributors");
       const items = await listContributors(true);
       return NextResponse.json({ items });
     } catch (err) {
@@ -24,7 +24,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const session = await requireRole("admin");
+    const session = await requireModuleAccess("contributors");
     const body = await req.json().catch(() => null);
     const parsed = contributorUpsertSchema.safeParse(body);
     if (!parsed.success) {

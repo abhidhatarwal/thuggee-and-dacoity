@@ -21,46 +21,23 @@ const DIRECTOR_ONE_DEPTS: DepartmentSpec[] = [
     name: "Department of Research & OSINT",
     positions: [
       {
-        id: "research-osint-lead",
-        title: "Research & OSINT Lead",
+        id: "research-chief",
+        title: "Research Chief",
         points: [
-          "Access Role: Editor",
-          "Reports to: Director 1 (Co-Founder)",
-          "Sets quarterly research focus and lawful open-source verification standards",
-          "Approves Situation Monitor confidence ratings, datasets, and flagship analyses",
-          "Coordinates thematic briefs across geopolitics, security, economy, and technology",
+          "Account & Access Role: research@thetdd.org (Research Chief)",
+          "Reports to: CEO (Director 1)",
+          "Oversees Articles, Editorial Reviews, Intelligence Desk, Country Profiles, Datasets & Media",
+          "Sets research focus and open-source verification standards",
         ],
       },
       {
-        id: "research-fellow",
-        title: "Research Fellow",
+        id: "author",
+        title: "Author",
         points: [
-          "Access Role: Author",
-          "Reports to: Research & OSINT Lead / Director 1",
-          "Drafts research essays, policy briefs, and long-form investigations with citations",
-          "Submits completed manuscripts into editorial review",
-          "Maintains assigned regional or thematic dossiers",
-        ],
-      },
-      {
-        id: "osint-country-analyst",
-        title: "OSINT & Country Analyst",
-        points: [
-          "Access Role: Author",
-          "Reports to: Research & OSINT Lead",
-          "Maintains country profiles, 9 regional hubs, event timelines, and charts",
-          "Verifies public records and documents sources, dates, and limitations",
-          "Separates confirmed public facts from developing or unverified claims",
-        ],
-      },
-      {
-        id: "guest-contributor",
-        title: "Guest Contributor",
-        points: [
-          "Access Role: Author",
-          "Reports to: Research & OSINT Lead",
-          "Contributes invited external essays or specialist commentary",
-          "All submissions pass standard editorial verification prior to release",
+          "Account & Access Role: author@thetdd.org (Author)",
+          "Reports to: Research Chief",
+          "Creates and edits own article drafts and media uploads",
+          "Submits completed manuscripts into editorial review (cannot self-publish)",
         ],
       },
     ],
@@ -70,25 +47,13 @@ const DIRECTOR_ONE_DEPTS: DepartmentSpec[] = [
     name: "Department of Outreach & Events",
     positions: [
       {
-        id: "outreach-events-lead",
-        title: "Outreach & Events Lead",
+        id: "outreach-chief",
+        title: "Outreach Chief",
         points: [
-          "Access Role: Administrator",
-          "Reports to: Director 1 (Co-Founder)",
-          "Manages academic partnerships, press desk (media@thetdd.online), and contact enquiries",
-          "Organises webinars, roundtables, conferences, and approves event registrants",
-          "Releases private meeting links strictly to approved attendees",
-        ],
-      },
-      {
-        id: "dispatch-coordinator",
-        title: "Dispatch Coordinator",
-        points: [
-          "Access Role: Administrator",
-          "Reports to: Outreach & Events Lead / Director 1",
-          "Prepares and schedules Dispatch Registry research mailings",
-          "Maintains subscriber consent records and double opt-in compliance",
-          "Coordinates publication release notices",
+          "Account & Access Role: outreach@thetdd.org (Outreach Chief)",
+          "Reports to: CEO (Director 1)",
+          "Manages Events, Event Registrations, Contact Enquiries & Newsletter / Dispatch Registry",
+          "Coordinates academic partnerships, press desk, and private roundtable approvals",
         ],
       },
     ],
@@ -101,36 +66,23 @@ const DIRECTOR_TWO_DEPTS: DepartmentSpec[] = [
     name: "Department of Editorial, Programmes & Publications",
     positions: [
       {
-        id: "managing-editor",
-        title: "Managing Editor",
+        id: "publications-chief",
+        title: "Publications Chief",
         points: [
-          "Access Role: Editor",
-          "Reports to: Director 2 (Co-Founder)",
-          "Controls the publishing workflow from submitted draft to approved release",
-          "Assigns reviews, requests revisions, and manages corrections or archiving",
-          "Approves institutional taxonomy, tags, and SEO metadata",
+          "Account & Access Role: publication@thetdd.org (Publications Chief)",
+          "Reports to: COO (Director 2)",
+          "Manages formal PDF Publications, Research Categories, Tags, SEO, Articles & Reviews",
+          "Oversees Research Papers, Policy Briefs, Monographs, DOIs & publication archives",
         ],
       },
       {
-        id: "editorial-programmes-reviewer",
-        title: "Editorial & Programmes Reviewer",
+        id: "editor",
+        title: "Editor",
         points: [
-          "Access Role: Editor",
-          "Reports to: Managing Editor / Director 2",
-          "Reviews factual evidence, citation accuracy (APA/Chicago/MLA), and neutrality",
-          "Maintains scope across all 10 institutional Research Programmes",
-          "Enforces TDD Editorial Policy and archival style",
-        ],
-      },
-      {
-        id: "publications-coordinator",
-        title: "Publications Coordinator",
-        points: [
-          "Access Role: Administrator",
-          "Reports to: Director 2 (Co-Founder)",
-          "Publishes downloadable PDF Research Papers, Policy Briefs, and Monographs",
-          "Verifies abstracts, DOIs, contributor credits, and page counts",
-          "Tracks aggregate publication downloads without user tracking",
+          "Account & Access Role: editor@thetdd.org (Editor)",
+          "Reports to: Publications Chief / COO",
+          "Reviews, edits, approves, schedules, and publishes submitted manuscripts",
+          "Maintains Categories, Tags, SEO metadata, Country Profiles, OSINT & Datasets",
         ],
       },
     ],
@@ -140,25 +92,13 @@ const DIRECTOR_TWO_DEPTS: DepartmentSpec[] = [
     name: "Department of Operations & Governance",
     positions: [
       {
-        id: "co-founder-governance-lead",
-        title: "Co-Founder / Governance Lead",
+        id: "operations-chief",
+        title: "Operations Chief",
         points: [
-          "Access Role: Super Admin",
-          "Reports to: Founding Council",
-          "Full platform authority including Administrator accounts and Organisation Chart",
-          "Audits security logs, RLS policies, backups, and Vercel/Supabase health",
-          "Signs off Privacy Policy, Terms of Use, Research Disclaimer, and institutional stands",
-        ],
-      },
-      {
-        id: "operations-administrator",
-        title: "Operations Administrator",
-        points: [
-          "Access Role: Administrator",
-          "Reports to: Director 2 (Co-Founder)",
-          "Onboards Editors, Authors, and public Contributor profiles",
-          "Manages website pages, navigation menus, and portal visibility per role",
-          "Handles day-to-day institutional settings",
+          "Account & Access Role: operations@thetdd.org (Operations)",
+          "Reports to: COO (Director 2)",
+          "Manages staff onboarding (Chiefs, Editors, Authors, Readers) & Contributors directory",
+          "Maintains Website Pages, Navigation, Analytics & General Settings",
         ],
       },
     ],
@@ -167,31 +107,66 @@ const DIRECTOR_TWO_DEPTS: DepartmentSpec[] = [
 
 const ACCESS_ROLE_PROFILES = [
   {
-    role: "Super Admin",
+    role: "CEO (ceo@thetdd.org)",
     points: [
-      "Assigned to: Co-Founders (Directors 1 & 2)",
-      "Can create/revoke Administrators & Super Admins, inspect Audit Logs, and manage all settings",
+      "Director 1 — Research, OSINT & Outreach",
+      "Full system & governance authority, Audit Logs & Organisation Chart",
     ],
   },
   {
-    role: "Administrator",
+    role: "COO (coo@thetdd.org)",
     points: [
-      "Assigned to: Operations, Outreach, Events & Publications leads",
-      "Can add Editors/Authors, manage Contributors, Events, Enquiries, Newsletter & Publications",
+      "Director 2 — Editorial, Programmes & Operations",
+      "Full system & governance authority, Audit Logs & Organisation Chart",
     ],
   },
   {
-    role: "Editor",
+    role: "Operations (operations@thetdd.org)",
     points: [
-      "Assigned to: Research, OSINT & Editorial leads",
-      "Can review, approve, schedule, and publish articles, Intelligence Desk entries, datasets & SEO",
+      "Department Chief — Operations & Governance",
+      "Staff Accounts (non-executive), Contributors, Pages, Navigation, Analytics & Settings",
     ],
   },
   {
-    role: "Author",
+    role: "Research Chief (research@thetdd.org)",
     points: [
-      "Assigned to: Research Fellows, Analysts & Guest Contributors",
-      "Can create and edit own drafts and submit for review; cannot publish or access admin settings",
+      "Department Chief — Research & OSINT",
+      "Articles, Reviews, Intelligence Desk, Country Profiles, Datasets & Media",
+    ],
+  },
+  {
+    role: "Outreach Chief (outreach@thetdd.org)",
+    points: [
+      "Department Chief — Outreach & Events",
+      "Events, Registrations, Contact Enquiries & Newsletter / Dispatch Registry",
+    ],
+  },
+  {
+    role: "Publications Chief (publication@thetdd.org)",
+    points: [
+      "Department Chief — Editorial & Publications",
+      "Publications PDFs, Articles, Reviews, Categories, Tags & SEO",
+    ],
+  },
+  {
+    role: "Editor (editor@thetdd.org)",
+    points: [
+      "Editorial Desk",
+      "Approves/publishes Articles; edits Categories, Tags, OSINT, Countries, Datasets & SEO",
+    ],
+  },
+  {
+    role: "Author (author@thetdd.org)",
+    points: [
+      "Contributing Writer",
+      "Creates/edits own Article drafts & Media; submits for editorial review",
+    ],
+  },
+  {
+    role: "Reader (reader@thetdd.org)",
+    points: [
+      "Public Subscriber Account (/account)",
+      "Saved bookmarks & Dispatch Registry preferences (no /admin access)",
     ],
   },
 ];
@@ -285,7 +260,7 @@ export function OrgChartClient() {
             aria-expanded={showRolesKey}
             className="border border-[#4A3522] bg-[#EDE7DB] px-3.5 py-2 text-xs font-bold text-[#111111] uppercase hover:bg-[#E4DDD0]"
           >
-            {showRolesKey ? "Hide Access Roles (4)" : "Access Roles (4)"}
+            {showRolesKey ? "Hide Access Roles (9)" : "Access Roles (9)"}
           </button>
           <button
             type="button"
@@ -297,9 +272,9 @@ export function OrgChartClient() {
         </div>
       </div>
 
-      {/* Collapsible 4 Access Roles Summary */}
+      {/* Collapsible 9 Access Roles Summary */}
       {showRolesKey && (
-        <div className="grid gap-3 border border-[#2C1E12] bg-[#E4DDD0] p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 border border-[#2C1E12] bg-[#E4DDD0] p-4 sm:grid-cols-2 lg:grid-cols-3">
           {ACCESS_ROLE_PROFILES.map((item) => (
             <div key={item.role} className="border border-[#4A3522]/50 bg-[#EDE7DB] p-3 text-xs">
               <p className="font-bold text-[#111111] uppercase">{item.role}</p>
@@ -321,7 +296,7 @@ export function OrgChartClient() {
             Founding Council
           </h2>
           <p className="mt-1 text-xs text-[#DCD3C4]">
-            Co-Founder 1 &amp; Co-Founder 2
+            CEO &amp; COO
           </p>
         </div>
 
@@ -329,15 +304,15 @@ export function OrgChartClient() {
         <div className="mx-auto h-6 w-px bg-[#2C1E12]" aria-hidden="true" />
         <div className="hidden lg:block mx-auto w-1/2 border-t-2 border-[#2C1E12]" aria-hidden="true" />
 
-        {/* Tier II: Dual Directors -> Tier III: 4 Departments & 11 Positions */}
+        {/* Tier II: CEO & COO -> Tier III: 4 Departments & Positions */}
         <div className="grid gap-8 lg:grid-cols-2">
-          {/* Director 1 Column */}
+          {/* CEO Pillar */}
           <div className="flex flex-col">
             <div className="hidden lg:block mx-auto h-5 w-px bg-[#2C1E12]" aria-hidden="true" />
             <div className="border-2 border-[#2C1E12] bg-[#E4DDD0] p-4 sm:p-5">
               <div className="border-b border-[#2C1E12] pb-3">
                 <h2 className="text-sm sm:text-base font-bold tracking-wide text-[#111111] uppercase">
-                  Director 1 — Research, Intelligence/OSINT &amp; Outreach
+                  CEO — Research, Intelligence/OSINT &amp; Outreach
                 </h2>
               </div>
 
@@ -359,13 +334,13 @@ export function OrgChartClient() {
             </div>
           </div>
 
-          {/* Director 2 Column */}
+          {/* COO Pillar */}
           <div className="flex flex-col">
             <div className="hidden lg:block mx-auto h-5 w-px bg-[#2C1E12]" aria-hidden="true" />
             <div className="border-2 border-[#2C1E12] bg-[#E4DDD0] p-4 sm:p-5">
               <div className="border-b border-[#2C1E12] pb-3">
                 <h2 className="text-sm sm:text-base font-bold tracking-wide text-[#111111] uppercase">
-                  Director 2 — Editorial, Research Programmes &amp; Operations
+                  COO — Editorial, Research Programmes &amp; Operations
                 </h2>
               </div>
 

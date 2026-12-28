@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isSafeHttpOrRelativeUrl } from "@/lib/security";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { deleteNavigationItem, upsertNavigationItem, upsertWebsitePage } from "@/lib/services/repository";
 
 const pageSchema = z.object({
@@ -30,7 +30,7 @@ const navSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const session = await requireRole("admin");
+    const session = await requireModuleAccess("pages");
     const body = await req.json().catch(() => null);
 
     if (body?.kind === "page") {
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-    const session = await requireRole("admin");
+    const session = await requireModuleAccess("pages");
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("navId");
     if (!id) return NextResponse.json({ error: "Missing navId." }, { status: 400 });

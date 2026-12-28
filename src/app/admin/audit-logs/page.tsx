@@ -1,6 +1,6 @@
 import React from "react";
 import { redirect } from "next/navigation";
-import { canManageUsersAndAudit } from "@/lib/security";
+import { canAccessAdminModule } from "@/lib/security";
 import { getCurrentSession } from "@/lib/services/auth";
 import { listAuditLogsAdmin } from "@/lib/services/repository";
 import { formatInstitutionalDate } from "@/lib/utils";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminAuditLogsPage() {
   const session = await getCurrentSession();
-  if (!session || !canManageUsersAndAudit(session.user.roleSlug)) redirect("/admin");
+  if (!session || !canAccessAdminModule(session.user.roleSlug, "audit-logs")) redirect("/admin");
 
   const logs = await listAuditLogsAdmin(100);
 

@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { canApproveOrPublishArticle } from "@/lib/security";
+import { canAccessAdminModule } from "@/lib/security";
 import { getCurrentSession } from "@/lib/services/auth";
 import { getSiteSettings, listArticlesForStaff } from "@/lib/services/repository";
 
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminSeoPage() {
   const session = await getCurrentSession();
-  if (!session || !canApproveOrPublishArticle(session.user.roleSlug)) redirect("/admin");
+  if (!session || !canAccessAdminModule(session.user.roleSlug, "seo")) redirect("/admin");
 
   const [settings, articles] = await Promise.all([
     getSiteSettings(),

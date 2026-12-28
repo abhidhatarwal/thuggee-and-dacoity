@@ -2,7 +2,17 @@ import crypto from "node:crypto";
 import { marked } from "marked";
 import sanitizeHtml from "sanitize-html";
 export {
+  PRIMARY_STAFF_ROLES,
+  ALL_PRIMARY_ROLES,
+  MODULE_ALLOWED_ROLES,
   ROLE_HIERARCHY,
+  normalizeRoleSlug,
+  getRoleDisplayName,
+  getRolePortalLabel,
+  canAccessAdminModule,
+  isExecutiveRole,
+  isAuthorRole,
+  isReaderRole,
   hasMinimumRole,
   isStaffRole,
   canAccessAdminDashboard,
@@ -12,6 +22,7 @@ export {
   canActorAssignRole,
   canManageUsersAndAudit,
   canTransitionArticleStatus,
+  type AdminModuleKey,
 } from "./rbac";
 import type { RoleSlug } from "./types";
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { sendInstitutionalEmail } from "@/lib/services/email";
 import { updateRegistrationApproval } from "@/lib/services/repository";
 
@@ -10,7 +10,7 @@ const patchSchema = z.object({
 
 export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {
   try {
-    const session = await requireRole("admin");
+    const session = await requireModuleAccess("registrations");
     const { id } = await context.params;
     const body = await req.json().catch(() => null);
     const parsed = patchSchema.safeParse(body);

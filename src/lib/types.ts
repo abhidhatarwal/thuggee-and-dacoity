@@ -1,6 +1,22 @@
 import type { PortalVisibilityMap } from "./portal-visibility";
 
-export type RoleSlug = "super_admin" | "admin" | "editor" | "researcher" | "subscriber";
+export type PrimaryRoleSlug =
+  | "ceo"
+  | "coo"
+  | "operations"
+  | "research"
+  | "outreach"
+  | "publications"
+  | "editor"
+  | "author"
+  | "reader";
+
+export type RoleSlug =
+  | PrimaryRoleSlug
+  | "super_admin"
+  | "admin"
+  | "researcher"
+  | "subscriber";
 
 export type ArticleStatus =
   | "draft"

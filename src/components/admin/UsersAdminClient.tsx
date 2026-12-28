@@ -2,18 +2,38 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { canActorAssignRole, getRoleDisplayName } from "@/lib/rbac";
+import {
+  ALL_PRIMARY_ROLES,
+  canActorAssignRole,
+  getRoleDisplayName,
+  isExecutiveRole,
+  normalizeRoleSlug,
+} from "@/lib/rbac";
 import type { RoleSlug, UserProfile } from "@/lib/types";
+
+const ACCESS_ROLE_SUMMARIES: Array<{ role: string; summary: string }> = [
+  { role: "CEO", summary: "Co-Founder (Director 1): full governance, security audit logs, org chart & all accounts." },
+  { role: "COO", summary: "Co-Founder (Director 2): full governance, security audit logs, org chart & all accounts." },
+  { role: "Operations", summary: "Dept Chief: staff onboarding, Contributors, Pages, Navigation, Analytics & Settings." },
+  { role: "Research Chief", summary: "Dept Chief: Articles, Editorial Reviews, Intelligence Desk, Countries, Datasets & Media." },
+  { role: "Outreach Chief", summary: "Dept Chief: Events, Registrations, Contact Enquiries & Newsletter Dispatch." },
+  { role: "Publications Chief", summary: "Dept Chief: Publications PDFs, Articles, Reviews, Categories, Tags & SEO." },
+  { role: "Editor", summary: "Reviews, approves & publishes Articles; edits Taxonomy, SEO, Countries & Datasets." },
+  { role: "Author", summary: "Drafts own Articles & Media uploads; submits for review (cannot self-publish)." },
+  { role: "Reader", summary: "Public reader account at /account for bookmarks & Dispatch Registry (no /admin)." },
+];
 
 export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; actorRole: RoleSlug }) {
   const router = useRouter();
-  const isSuperAdmin = actorRole === "super_admin";
+  const isExec = isExecutiveRole(actorRole);
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
-  const [roleSlug, setRoleSlug] = useState<RoleSlug>("researcher");
+  const [roleSlug, setRoleSlug] = useState<RoleSlug>("author");
   const [title, setTitle] = useState("");
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+
+  const assignableRoles = ALL_PRIMARY_ROLES.filter((r) => canActorAssignRole(actorRole, r));
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,41 +107,31 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
       <div className="border-b border-[#2C1E12] pb-4">
         <h1 className="text-2xl font-bold tracking-wider text-[#111111] uppercase">Users &amp; Permissions</h1>
         <p className="mt-1 text-xs text-[#4A3522]">
-          {isSuperAdmin
-            ? "Super Admin governance: manage all institutional accounts, including Administrators and Super Admins."
-            : "Administrator access: add or manage Editor, Author, and Subscriber accounts."}
+          {isExec
+            ? "Executive governance (CEO / COO): manage all 9 institutional profiles, including Operations and Executive accounts."
+            : "Operations access: add or manage Research Chief, Outreach Chief, Publications Chief, Editor, Author, and Reader accounts."}
         </p>
       </div>
 
-      {/* 4 Staff Access Roles Reference */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
-        <div className="border border-[#4A3522] bg-[#EDE7DB] p-3">
-          <p className="font-bold text-[#111111] uppercase">Super Admin</p>
-          <p className="mt-1 text-[#4A3522]">Co-Founders: full access, Admins, Org Chart &amp; Audit Logs.</p>
-        </div>
-        <div className="border border-[#4A3522] bg-[#EDE7DB] p-3">
-          <p className="font-bold text-[#111111] uppercase">Administrator</p>
-          <p className="mt-1 text-[#4A3522]">Operations &amp; Outreach: Events, Enquiries, Dispatch, Publications &amp; Staff.</p>
-        </div>
-        <div className="border border-[#4A3522] bg-[#EDE7DB] p-3">
-          <p className="font-bold text-[#111111] uppercase">Editor</p>
-          <p className="mt-1 text-[#4A3522]">Research &amp; Editorial Leads: reviews, publishes, OSINT, datasets &amp; SEO.</p>
-        </div>
-        <div className="border border-[#4A3522] bg-[#EDE7DB] p-3">
-          <p className="font-bold text-[#111111] uppercase">Author</p>
-          <p className="mt-1 text-[#4A3522]">Fellows &amp; Analysts: creates drafts and submits for review.</p>
-        </div>
+      {/* 9 Active Access Profiles Reference */}
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 text-xs">
+        {ACCESS_ROLE_SUMMARIES.map((item) => (
+          <div key={item.role} className="border border-[#4A3522] bg-[#EDE7DB] p-3">
+            <p className="font-bold text-[#111111] uppercase">{item.role}</p>
+            <p className="mt-1 text-[#4A3522]">{item.summary}</p>
+          </div>
+        ))}
       </div>
 
       <form onSubmit={handleSave} className="border border-[#4A3522] bg-[#E4DDD0] p-6 grid gap-3 sm:grid-cols-3">
         <input required type="email" placeholder="Email *" value={email} onChange={(e) => setEmail(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
         <input required placeholder="Full Name *" value={fullName} onChange={(e) => setFullName(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
         <select value={roleSlug} onChange={(e) => setRoleSlug(e.target.value as RoleSlug)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs">
-          {isSuperAdmin && <option value="super_admin">Super Admin</option>}
-          {isSuperAdmin && <option value="admin">Administrator</option>}
-          <option value="editor">Editor</option>
-          <option value="researcher">Author</option>
-          <option value="subscriber">Subscriber</option>
+          {assignableRoles.map((r) => (
+            <option key={r} value={r}>
+              {getRoleDisplayName(r)}
+            </option>
+          ))}
         </select>
         <input placeholder="Title / Desk" value={title} onChange={(e) => setTitle(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
         <input type="password" minLength={10} placeholder="Initial Password (10+ chars)" value={password} onChange={(e) => setPassword(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
@@ -134,6 +144,7 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
       <div className="border border-[#4A3522] bg-[#E4DDD0] divide-y divide-[#4A3522]/25">
         {users.map((u) => {
           const canManageRow = canActorAssignRole(actorRole, u.roleSlug);
+          const normalizedUserRole = normalizeRoleSlug(u.roleSlug);
           return (
             <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
               <div>
@@ -146,15 +157,15 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
               {canManageRow ? (
                 <div className="flex items-center gap-2">
                   <select
-                    value={u.roleSlug}
+                    value={normalizedUserRole}
                     onChange={(e) => changeRole(u, e.target.value as RoleSlug)}
                     className="border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-1 text-xs font-bold uppercase"
                   >
-                    {isSuperAdmin && <option value="super_admin">Super Admin</option>}
-                    {isSuperAdmin && <option value="admin">Administrator</option>}
-                    <option value="editor">Editor</option>
-                    <option value="researcher">Author</option>
-                    <option value="subscriber">Subscriber</option>
+                    {assignableRoles.map((r) => (
+                      <option key={r} value={r}>
+                        {getRoleDisplayName(r)}
+                      </option>
+                    ))}
                   </select>
                   <button
                     type="button"
@@ -166,7 +177,7 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
                 </div>
               ) : (
                 <span className="border border-[#4A3522] bg-[#EDE7DB] px-2.5 py-1 text-[11px] font-bold text-[#4A3522] uppercase">
-                  {getRoleDisplayName(u.roleSlug)} (Super Admin Only)
+                  {getRoleDisplayName(u.roleSlug)} (CEO / COO Only)
                 </span>
               )}
             </div>

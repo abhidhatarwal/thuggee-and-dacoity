@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { normalizePortalVisibility } from "@/lib/portal-visibility";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { isExecutiveRole } from "@/lib/rbac";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { getSiteSettings, updateSiteSettings } from "@/lib/services/repository";
 import { siteSettingsUpdateSchema } from "@/lib/validation";
 
 export async function GET() {
   try {
-    await requireRole("admin");
+    await requireModuleAccess("settings");
     const settings = await getSiteSettings();
     return NextResponse.json({ settings });
   } catch (err) {
@@ -19,7 +20,7 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   try {
-    const session = await requireRole("admin");
+    const session = await requireModuleAccess("settings");
     const body = await req.json().catch(() => null);
     const parsed = siteSettingsUpdateSchema.safeParse(body);
     if (!parsed.success) {
@@ -30,12 +31,12 @@ export async function PATCH(req: Request) {
       ? normalizePortalVisibility(parsed.data.portalVisibility)
       : undefined;
 
-    if (normalizedVisibility && session.user.roleSlug !== "super_admin") {
-      // Only Super Admin may alter Super Admin's own overview/page visibility rules
+    if (normalizedVisibility && !isExecutiveRole(session.user.roleSlug)) {
       const currentNormalized = normalizePortalVisibility(existing.portalVisibility);
       normalizedVisibility = {
         ...normalizedVisibility,
-        super_admin: currentNormalized.super_admin,
+        ceo: currentNormalized.ceo,
+        coo: currentNormalized.coo,
       };
     }
 

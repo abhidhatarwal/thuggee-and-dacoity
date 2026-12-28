@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getRolePortalVisibility, normalizePortalVisibility } from "@/lib/portal-visibility";
 import {
   buildCitations,
+  canAccessAdminModule,
   canActorAssignRole,
   canTransitionArticleStatus,
   checkRateLimitAsync,
@@ -21,27 +22,49 @@ import {
 } from "@/lib/security";
 
 describe("Security, RBAC & Editorial Workflow", () => {
-  it("enforces role hierarchy accurately", () => {
-    expect(hasMinimumRole("super_admin", "admin")).toBe(true);
-    expect(hasMinimumRole("admin", "super_admin")).toBe(false);
-    expect(hasMinimumRole("editor", "researcher")).toBe(true);
-    expect(hasMinimumRole("researcher", "editor")).toBe(false);
-    expect(hasMinimumRole("subscriber", "researcher")).toBe(false);
-    expect(canActorAssignRole("super_admin", "super_admin")).toBe(true);
-    expect(canActorAssignRole("super_admin", "admin")).toBe(true);
-    expect(canActorAssignRole("admin", "editor")).toBe(true);
-    expect(canActorAssignRole("admin", "researcher")).toBe(true);
-    expect(canActorAssignRole("admin", "subscriber")).toBe(true);
-    expect(canActorAssignRole("admin", "admin")).toBe(false);
-    expect(canActorAssignRole("admin", "super_admin")).toBe(false);
-    expect(canActorAssignRole("editor", "researcher")).toBe(false);
+  it("enforces role hierarchy and 9-profile module permissions accurately", () => {
+    expect(hasMinimumRole("ceo", "operations")).toBe(true);
+    expect(hasMinimumRole("coo", "operations")).toBe(true);
+    expect(hasMinimumRole("operations", "ceo")).toBe(false);
+    expect(hasMinimumRole("editor", "author")).toBe(true);
+    expect(hasMinimumRole("author", "editor")).toBe(false);
+    expect(hasMinimumRole("reader", "author")).toBe(false);
+
+    expect(canActorAssignRole("ceo", "coo")).toBe(true);
+    expect(canActorAssignRole("coo", "operations")).toBe(true);
+    expect(canActorAssignRole("operations", "research")).toBe(true);
+    expect(canActorAssignRole("operations", "outreach")).toBe(true);
+    expect(canActorAssignRole("operations", "publications")).toBe(true);
+    expect(canActorAssignRole("operations", "editor")).toBe(true);
+    expect(canActorAssignRole("operations", "author")).toBe(true);
+    expect(canActorAssignRole("operations", "reader")).toBe(true);
+    expect(canActorAssignRole("operations", "operations")).toBe(false);
+    expect(canActorAssignRole("operations", "ceo")).toBe(false);
+    expect(canActorAssignRole("operations", "coo")).toBe(false);
+    expect(canActorAssignRole("editor", "author")).toBe(false);
+
+    // Scoped Department Chief permissions
+    expect(canAccessAdminModule("outreach", "events")).toBe(true);
+    expect(canAccessAdminModule("outreach", "articles")).toBe(false);
+    expect(canAccessAdminModule("research", "intelligence")).toBe(true);
+    expect(canAccessAdminModule("research", "events")).toBe(false);
+    expect(canAccessAdminModule("publications", "publications")).toBe(true);
+    expect(canAccessAdminModule("publications", "intelligence")).toBe(false);
+    expect(canAccessAdminModule("operations", "users")).toBe(true);
+    expect(canAccessAdminModule("operations", "audit-logs")).toBe(false);
+    expect(canAccessAdminModule("coo", "audit-logs")).toBe(true);
+    expect(canAccessAdminModule("ceo", "org-chart")).toBe(true);
   });
 
-  it("prevents researchers from publishing directly while allowing draft submission", () => {
-    expect(canTransitionArticleStatus("researcher", "draft", "submitted_for_review").allowed).toBe(true);
-    expect(canTransitionArticleStatus("researcher", "draft", "published").allowed).toBe(false);
+  it("prevents authors and non-editorial chiefs from publishing directly while allowing editorial publishing", () => {
+    expect(canTransitionArticleStatus("author", "draft", "submitted_for_review").allowed).toBe(true);
+    expect(canTransitionArticleStatus("author", "draft", "published").allowed).toBe(false);
+    expect(canTransitionArticleStatus("outreach", "draft", "published").allowed).toBe(false);
+    expect(canTransitionArticleStatus("operations", "draft", "published").allowed).toBe(false);
+    expect(canTransitionArticleStatus("research", "submitted_for_review", "published").allowed).toBe(true);
+    expect(canTransitionArticleStatus("publications", "submitted_for_review", "published").allowed).toBe(true);
     expect(canTransitionArticleStatus("editor", "submitted_for_review", "published").allowed).toBe(true);
-    expect(canTransitionArticleStatus("subscriber", "draft", "submitted_for_review").allowed).toBe(false);
+    expect(canTransitionArticleStatus("reader", "draft", "submitted_for_review").allowed).toBe(false);
   });
 
   it("hashes and verifies scrypt passwords safely", () => {
@@ -125,25 +148,28 @@ describe("Security, RBAC & Editorial Workflow", () => {
   });
 
   it("applies role-scoped portal visibility defaults and sanitizes hidden pages", () => {
-    expect(getRolePortalVisibility("super_admin").overviewSections).toEqual({
+    expect(getRolePortalVisibility("ceo").overviewSections).toEqual({
       metricsGrid: true,
       recentManuscripts: true,
       operationalActions: true,
       activitySummary: true,
     });
-    expect(getRolePortalVisibility("admin").overviewSections.activitySummary).toBe(true);
+    expect(getRolePortalVisibility("coo").overviewSections.activitySummary).toBe(true);
+    expect(getRolePortalVisibility("operations").overviewSections.recentManuscripts).toBe(false);
+    expect(getRolePortalVisibility("research").overviewSections.recentManuscripts).toBe(true);
+    expect(getRolePortalVisibility("outreach").overviewSections.recentManuscripts).toBe(false);
+    expect(getRolePortalVisibility("publications").overviewSections.recentManuscripts).toBe(true);
     expect(getRolePortalVisibility("editor").overviewSections.metricsGrid).toBe(false);
-    expect(getRolePortalVisibility("editor").overviewSections.activitySummary).toBe(false);
-    expect(getRolePortalVisibility("researcher").overviewSections.recentManuscripts).toBe(true);
-    expect(getRolePortalVisibility("researcher").overviewSections.activitySummary).toBe(false);
+    expect(getRolePortalVisibility("author").overviewSections.recentManuscripts).toBe(true);
+    expect(getRolePortalVisibility("author").overviewSections.activitySummary).toBe(false);
 
     const sanitized = normalizePortalVisibility({
-      researcher: {
+      author: {
         overviewSections: { activitySummary: true },
         hiddenPages: ["/admin", "/admin/audit-logs", "/admin/media"],
       },
     });
-    expect(sanitized.researcher.overviewSections.activitySummary).toBe(true);
-    expect(sanitized.researcher.hiddenPages).toEqual(["/admin/media"]);
+    expect(sanitized.author.overviewSections.activitySummary).toBe(true);
+    expect(sanitized.author.hiddenPages).toEqual(["/admin/media"]);
   });
 });

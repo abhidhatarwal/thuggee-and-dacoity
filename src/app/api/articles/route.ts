@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { AuthError, getCurrentSession, requireRole } from "@/lib/services/auth";
+import { AuthError, getCurrentSession, requireModuleAccess } from "@/lib/services/auth";
 import { listArticlesForStaff, listPublishedArticles, upsertArticle } from "@/lib/services/repository";
 import { articleUpsertSchema } from "@/lib/validation";
 
@@ -9,7 +9,7 @@ export async function GET(req: Request) {
 
   if (scope === "editorial") {
     try {
-      const session = await requireRole("researcher");
+      const session = await requireModuleAccess("articles");
       const items = await listArticlesForStaff(session.user);
       return NextResponse.json({ items });
     } catch (err) {
@@ -37,7 +37,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const session = await requireRole("researcher");
+    const session = await requireModuleAccess("articles");
     const body = await req.json().catch(() => null);
     const parsed = articleUpsertSchema.safeParse(body);
     if (!parsed.success) {

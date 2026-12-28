@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { escapeCsvCell } from "@/lib/security";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { listNewsletterSubscribersAdmin } from "@/lib/services/repository";
 
 export async function GET() {
   try {
-    await requireRole("admin");
+    await requireModuleAccess("newsletter");
     const rows = await listNewsletterSubscribersAdmin();
     const header = "ID,Email,Full Name,Research Interests,Status,Consent Given,Created At";
     const lines = rows.map((s) =>

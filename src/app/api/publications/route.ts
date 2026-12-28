@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { listAllPublicationsAdmin, listPublicPublications, upsertPublication } from "@/lib/services/repository";
 import { publicationUpsertSchema } from "@/lib/validation";
 
@@ -7,7 +7,7 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   if (searchParams.get("scope") === "admin") {
     try {
-      await requireRole("editor");
+      await requireModuleAccess("publications");
       const items = await listAllPublicationsAdmin();
       return NextResponse.json({ items });
     } catch (err) {
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const session = await requireRole("admin");
+    const session = await requireModuleAccess("publications");
     const body = await req.json().catch(() => null);
     const parsed = publicationUpsertSchema.safeParse(body);
     if (!parsed.success) {

@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { checkRateLimitAsync, hashIpAddress } from "@/lib/security";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { sendInstitutionalEmail } from "@/lib/services/email";
 import { createContactEnquiry, listContactEnquiriesAdmin } from "@/lib/services/repository";
 import { contactEnquirySchema } from "@/lib/validation";
 
 export async function GET() {
   try {
-    await requireRole("admin");
+    await requireModuleAccess("enquiries");
     const items = await listContactEnquiriesAdmin();
     return NextResponse.json({ items });
   } catch (err) {

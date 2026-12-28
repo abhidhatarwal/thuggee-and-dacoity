@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { escapeCsvCell } from "@/lib/security";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { listEventRegistrationsAdmin } from "@/lib/services/repository";
 
 export async function GET(req: Request) {
   try {
-    await requireRole("admin");
+    await requireModuleAccess("registrations");
     const { searchParams } = new URL(req.url);
     const eventId = searchParams.get("eventId") || undefined;
     const rows = await listEventRegistrationsAdmin(eventId);

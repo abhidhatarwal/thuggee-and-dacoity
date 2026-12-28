@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { canActorAssignRole } from "@/lib/rbac";
-import { AuthError, requireRole } from "@/lib/services/auth";
+import { AuthError, requireModuleAccess } from "@/lib/services/auth";
 import { createOrUpdateStaffUser, listUsersAdmin } from "@/lib/services/repository";
 import { strongPasswordSchema } from "@/lib/validation";
 
@@ -9,7 +9,21 @@ const userSchema = z.object({
   id: z.string().max(80).optional(),
   email: z.string().trim().email(),
   fullName: z.string().trim().min(2).max(120),
-  roleSlug: z.enum(["super_admin", "admin", "editor", "researcher", "subscriber"]),
+  roleSlug: z.enum([
+    "ceo",
+    "coo",
+    "operations",
+    "research",
+    "outreach",
+    "publications",
+    "editor",
+    "author",
+    "reader",
+    "super_admin",
+    "admin",
+    "researcher",
+    "subscriber",
+  ]),
   title: z.string().trim().max(160).optional(),
   isActive: z.boolean().default(true),
   password: strongPasswordSchema.optional().or(z.literal("")),
@@ -17,7 +31,7 @@ const userSchema = z.object({
 
 export async function GET() {
   try {
-    await requireRole("admin");
+    await requireModuleAccess("users");
     const users = await listUsersAdmin();
     return NextResponse.json({ users });
   } catch (err) {
@@ -30,7 +44,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const session = await requireRole("admin");
+    const session = await requireModuleAccess("users");
     const body = await req.json().catch(() => null);
     const parsed = userSchema.safeParse(body);
     if (!parsed.success) {
@@ -39,7 +53,7 @@ export async function POST(req: Request) {
 
     if (!canActorAssignRole(session.user.roleSlug, parsed.data.roleSlug)) {
       return NextResponse.json(
-        { error: "Only Super Admins may create or assign Administrator or Super Admin accounts." },
+        { error: "Only CEO or COO may create or assign CEO, COO, or Operations accounts." },
         { status: 403 }
       );
     }
@@ -51,7 +65,7 @@ export async function POST(req: Request) {
     );
     if (targetUser && !canActorAssignRole(session.user.roleSlug, targetUser.roleSlug)) {
       return NextResponse.json(
-        { error: "Only Super Admins may modify Administrator or Super Admin accounts." },
+        { error: "Only CEO or COO may modify CEO, COO, or Operations accounts." },
         { status: 403 }
       );
     }
