@@ -345,18 +345,21 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await page.goto("/admin/org-chart");
     await expect(page.getByRole("heading", { name: "Institutional Organisation Chart" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Founding Council/i })).toBeVisible();
-    await expect(page.getByText(/Department of Strategic Research/)).toBeVisible();
-    await expect(page.getByText(/Department of Operations, Governance & Technology/)).toBeVisible();
+    await expect(page.getByText(/Department of Research & OSINT/)).toBeVisible();
+    await expect(page.getByText(/Department of Operations & Governance/)).toBeVisible();
 
     // Closed state has no point explanations visible until position dropdown is clicked
-    await expect(page.getByText("Defines quarterly research priorities and thematic direction")).toHaveCount(0);
-    await page.getByRole("button", { name: "Research Director" }).click();
-    await expect(page.getByText("Defines quarterly research priorities and thematic direction")).toBeVisible();
+    await expect(page.getByText("Sets quarterly research focus and lawful open-source verification standards")).toHaveCount(0);
+    await page.getByRole("button", { name: "Research & OSINT Lead" }).click();
+    await expect(page.getByText("Sets quarterly research focus and lawful open-source verification standards")).toBeVisible();
     await expect(page.getByText("Reports to: Director 1 (Co-Founder)")).toBeVisible();
+
+    await page.getByRole("button", { name: "Access Roles (4)" }).click();
+    await expect(page.getByText(/Fellows, Analysts & Guest Contributors/)).toBeVisible();
 
     await page.getByRole("button", { name: "Expand All" }).click();
     await expect(page.getByRole("button", { name: "Collapse All" })).toBeVisible();
-    await expect(page.getByText("Audits Supabase RLS policies, backups, and authentication controls")).toBeVisible();
+    await expect(page.getByText("Audits security logs, RLS policies, backups, and Vercel/Supabase health")).toBeVisible();
   });
 
   test("Security hardening: rejects SVG/spoofed uploads, blocks //evil.example redirect, blocks javascript: nav href, and escapes CSV formulas", async ({ page }) => {

@@ -93,6 +93,26 @@ export function UsersAdminClient({ users, actorRole }: { users: UserProfile[]; a
         </p>
       </div>
 
+      {/* 4 Staff Access Roles Reference */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+        <div className="border border-[#4A3522] bg-[#EDE7DB] p-3">
+          <p className="font-bold text-[#111111] uppercase">Super Admin</p>
+          <p className="mt-1 text-[#4A3522]">Co-Founders: full access, Admins, Org Chart &amp; Audit Logs.</p>
+        </div>
+        <div className="border border-[#4A3522] bg-[#EDE7DB] p-3">
+          <p className="font-bold text-[#111111] uppercase">Administrator</p>
+          <p className="mt-1 text-[#4A3522]">Operations &amp; Outreach: Events, Enquiries, Dispatch, Publications &amp; Staff.</p>
+        </div>
+        <div className="border border-[#4A3522] bg-[#EDE7DB] p-3">
+          <p className="font-bold text-[#111111] uppercase">Editor</p>
+          <p className="mt-1 text-[#4A3522]">Research &amp; Editorial Leads: reviews, publishes, OSINT, datasets &amp; SEO.</p>
+        </div>
+        <div className="border border-[#4A3522] bg-[#EDE7DB] p-3">
+          <p className="font-bold text-[#111111] uppercase">Author</p>
+          <p className="mt-1 text-[#4A3522]">Fellows &amp; Analysts: creates drafts and submits for review.</p>
+        </div>
+      </div>
+
       <form onSubmit={handleSave} className="border border-[#4A3522] bg-[#E4DDD0] p-6 grid gap-3 sm:grid-cols-3">
         <input required type="email" placeholder="Email *" value={email} onChange={(e) => setEmail(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />
         <input required placeholder="Full Name *" value={fullName} onChange={(e) => setFullName(e.target.value)} className="border border-[#4A3522] bg-[#EDE7DB] px-3 py-2 text-xs" />

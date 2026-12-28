@@ -18,139 +18,77 @@ interface DepartmentSpec {
 const DIRECTOR_ONE_DEPTS: DepartmentSpec[] = [
   {
     number: "01",
-    name: "Department of Strategic Research",
+    name: "Department of Research & OSINT",
     positions: [
       {
-        id: "research-director",
-        title: "Research Director",
+        id: "research-osint-lead",
+        title: "Research & OSINT Lead",
         points: [
-          "Portal Access: Editor",
+          "Access Role: Editor",
           "Reports to: Director 1 (Co-Founder)",
-          "Defines quarterly research priorities and thematic direction",
-          "Reviews analytical methodology and hypothesis framing",
-          "Leads flagship TDD Perspective institutional essays",
-        ],
-      },
-      {
-        id: "senior-research-fellow",
-        title: "Senior Research Fellow",
-        points: [
-          "Portal Access: Author",
-          "Reports to: Research Director & Director 1",
-          "Authors flagship policy briefs, research papers, and monographs",
-          "Advises fellows and associates on complex investigations",
-          "Represents TDD at closed-door roundtables and dialogues",
+          "Sets quarterly research focus and lawful open-source verification standards",
+          "Approves Situation Monitor confidence ratings, datasets, and flagship analyses",
+          "Coordinates thematic briefs across geopolitics, security, economy, and technology",
         ],
       },
       {
         id: "research-fellow",
-        title: "Research Fellow / Associate Fellow",
+        title: "Research Fellow",
         points: [
-          "Portal Access: Author",
-          "Reports to: Research Director & Senior Research Fellows",
-          "Drafts evidence-based analytical articles with full citations",
-          "Submits manuscripts through the 8-stage editorial review queue",
-          "Maintains assigned regional, security, economic, or technology portfolios",
+          "Access Role: Author",
+          "Reports to: Research & OSINT Lead / Director 1",
+          "Drafts research essays, policy briefs, and long-form investigations with citations",
+          "Submits completed manuscripts into editorial review",
+          "Maintains assigned regional or thematic dossiers",
         ],
       },
       {
-        id: "research-associate",
-        title: "Research Associate & Visiting / Guest Contributor",
+        id: "osint-country-analyst",
+        title: "OSINT & Country Analyst",
         points: [
-          "Portal Access: Author",
-          "Reports to: Research Director",
-          "Compiles primary-source archives, bibliographies, and background notes",
-          "Contributes invited external commentary subject to full editorial review",
-          "Assists fellows with fact-checking and citation verification",
+          "Access Role: Author",
+          "Reports to: Research & OSINT Lead",
+          "Maintains country profiles, 9 regional hubs, event timelines, and charts",
+          "Verifies public records and documents sources, dates, and limitations",
+          "Separates confirmed public facts from developing or unverified claims",
+        ],
+      },
+      {
+        id: "guest-contributor",
+        title: "Guest Contributor",
+        points: [
+          "Access Role: Author",
+          "Reports to: Research & OSINT Lead",
+          "Contributes invited external essays or specialist commentary",
+          "All submissions pass standard editorial verification prior to release",
         ],
       },
     ],
   },
   {
     number: "02",
-    name: "Department of Open-Source Intelligence & Data",
+    name: "Department of Outreach & Events",
     positions: [
       {
-        id: "osint-lead",
-        title: "OSINT & Intelligence Desk Lead",
+        id: "outreach-events-lead",
+        title: "Outreach & Events Lead",
         points: [
-          "Portal Access: Editor",
+          "Access Role: Administrator",
           "Reports to: Director 1 (Co-Founder)",
-          "Sets lawful open-source verification standards and methodology",
-          "Approves confidence ratings for Global Situation Monitor entries",
-          "Coordinates OSINT briefings with Strategic Research desks",
+          "Manages academic partnerships, press desk (media@thetdd.online), and contact enquiries",
+          "Organises webinars, roundtables, conferences, and approves event registrants",
+          "Releases private meeting links strictly to approved attendees",
         ],
       },
       {
-        id: "osint-analyst",
-        title: "OSINT Verification Analyst",
+        id: "dispatch-coordinator",
+        title: "Dispatch Coordinator",
         points: [
-          "Portal Access: Editor",
-          "Reports to: OSINT & Intelligence Desk Lead",
-          "Verifies public records, imagery, geolocation data, and chronological timelines",
-          "Documents sources, dates, and limitations on every public entry",
-          "Maintains strict distinction between verified facts and developing claims",
-        ],
-      },
-      {
-        id: "country-regional-analyst",
-        title: "Country & Regional Desk Analyst",
-        points: [
-          "Portal Access: Author",
-          "Reports to: OSINT & Intelligence Desk Lead",
-          "Maintains country profiles across politics, economy, defence, and foreign relations",
-          "Updates all 9 global regional hubs with verified developments",
-          "Links country dossiers with published TDD research",
-        ],
-      },
-      {
-        id: "data-visualisation-analyst",
-        title: "Quantitative Data & Visualisation Analyst",
-        points: [
-          "Portal Access: Editor",
-          "Reports to: OSINT & Intelligence Desk Lead",
-          "Curates structured economic, trade, and strategic datasets",
-          "Builds interactive charts with explicit source and limitation notes",
-          "Validates numeric integrity before public release",
-        ],
-      },
-    ],
-  },
-  {
-    number: "03",
-    name: "Department of Outreach, Events & External Affairs",
-    positions: [
-      {
-        id: "external-affairs-lead",
-        title: "External Affairs & Partnerships Lead",
-        points: [
-          "Portal Access: Administrator",
-          "Reports to: Director 1 (Co-Founder)",
-          "Manages academic partnerships, institutional outreach, and invitations",
-          "Triages enquiries across General, Media, Academic, and Guest tracks",
-          "Oversees institutional media communications (media@thetdd.online)",
-        ],
-      },
-      {
-        id: "events-coordinator",
-        title: "Events & Dialogues Coordinator",
-        points: [
-          "Portal Access: Administrator",
-          "Reports to: External Affairs Lead & Director 1",
-          "Organises webinars, roundtables, conferences, and public lectures",
-          "Sets speaker line-ups, seat capacities, and registration windows",
-          "Approves registrants and shares private meeting links securely",
-        ],
-      },
-      {
-        id: "dispatch-officer",
-        title: "Dispatch Registry & Communications Officer",
-        points: [
-          "Portal Access: Administrator",
-          "Reports to: External Affairs Lead & Director 1",
-          "Composes and schedules Dispatch Registry subscriber mailings",
-          "Maintains subscriber consent records and double opt-in hygiene",
-          "Coordinates release announcements for flagship publications",
+          "Access Role: Administrator",
+          "Reports to: Outreach & Events Lead / Director 1",
+          "Prepares and schedules Dispatch Registry research mailings",
+          "Maintains subscriber consent records and double opt-in compliance",
+          "Coordinates publication release notices",
         ],
       },
     ],
@@ -159,120 +97,101 @@ const DIRECTOR_ONE_DEPTS: DepartmentSpec[] = [
 
 const DIRECTOR_TWO_DEPTS: DepartmentSpec[] = [
   {
-    number: "04",
-    name: "Department of Editorial Standards & Review",
+    number: "03",
+    name: "Department of Editorial, Programmes & Publications",
     positions: [
       {
         id: "managing-editor",
         title: "Managing Editor",
         points: [
-          "Portal Access: Editor",
+          "Access Role: Editor",
           "Reports to: Director 2 (Co-Founder)",
-          "Oversees the 8-stage editorial workflow from draft to publication",
-          "Assigns peer reviewers and issues formal approvals or revision requests",
-          "Handles post-publication corrections, clarifications, and archiving",
+          "Controls the publishing workflow from submitted draft to approved release",
+          "Assigns reviews, requests revisions, and manages corrections or archiving",
+          "Approves institutional taxonomy, tags, and SEO metadata",
         ],
       },
       {
-        id: "editorial-reviewer",
-        title: "Senior Editorial Reviewer & Board Member",
+        id: "editorial-programmes-reviewer",
+        title: "Editorial & Programmes Reviewer",
         points: [
-          "Portal Access: Editor",
-          "Reports to: Managing Editor & Director 2",
-          "Evaluates analytical rigour, primary evidence quality, and neutrality",
-          "Audits factual claims to ensure separation of verified facts from analysis",
-          "Enforces TDD Editorial Policy standards",
-        ],
-      },
-      {
-        id: "copy-seo-editor",
-        title: "Copy, Citation & SEO Standards Editor",
-        points: [
-          "Portal Access: Editor",
-          "Reports to: Managing Editor",
-          "Standardises archival house style, footnotes, tables, and citation metadata",
-          "Configures SEO titles, meta descriptions, and canonical URLs",
-          "Finalises structural clarity prior to scheduled publication",
-        ],
-      },
-    ],
-  },
-  {
-    number: "05",
-    name: "Department of Research Programmes & Publications",
-    positions: [
-      {
-        id: "head-programmes",
-        title: "Head of Research Programmes",
-        points: [
-          "Portal Access: Editor",
-          "Reports to: Director 2 (Co-Founder)",
-          "Directs thematic scope across all 10 institutional Research Programmes",
-          "Balances research coverage across geopolitics, security, economics, and history",
-          "Maintains alignment between programme pages and active manuscripts",
+          "Access Role: Editor",
+          "Reports to: Managing Editor / Director 2",
+          "Reviews factual evidence, citation accuracy (APA/Chicago/MLA), and neutrality",
+          "Maintains scope across all 10 institutional Research Programmes",
+          "Enforces TDD Editorial Policy and archival style",
         ],
       },
       {
         id: "publications-coordinator",
-        title: "Publications & Repository Coordinator",
+        title: "Publications Coordinator",
         points: [
-          "Portal Access: Administrator",
-          "Reports to: Director 2 & Head of Research Programmes",
-          "Publishes formal PDF Research Papers, White Papers, and Policy Briefs",
-          "Verifies abstracts, page counts, DOIs, and contributor credits",
-          "Monitors aggregate publication downloads without personal tracking",
-        ],
-      },
-      {
-        id: "archive-curator",
-        title: "Taxonomy & Archive Curator",
-        points: [
-          "Portal Access: Editor",
-          "Reports to: Head of Research Programmes",
-          "Maintains clean article categories, research tags, and archive links",
-          "Prevents duplicate or fragmented subject classifications",
-          "Ensures archived editions remain cleanly indexed and searchable",
+          "Access Role: Administrator",
+          "Reports to: Director 2 (Co-Founder)",
+          "Publishes downloadable PDF Research Papers, Policy Briefs, and Monographs",
+          "Verifies abstracts, DOIs, contributor credits, and page counts",
+          "Tracks aggregate publication downloads without user tracking",
         ],
       },
     ],
   },
   {
-    number: "06",
-    name: "Department of Operations, Governance & Technology",
+    number: "04",
+    name: "Department of Operations & Governance",
     positions: [
       {
-        id: "governance-lead",
-        title: "Governance & Compliance Lead (Co-Founder)",
+        id: "co-founder-governance-lead",
+        title: "Co-Founder / Governance Lead",
         points: [
-          "Portal Access: Super Admin",
+          "Access Role: Super Admin",
           "Reports to: Founding Council",
-          "Appoints and revokes Super Admin and Administrator staff accounts",
-          "Reviews security and editorial Audit Logs regularly",
-          "Approves Privacy Policy, Terms of Use, and Research Disclaimer updates",
+          "Full platform authority including Administrator accounts and Organisation Chart",
+          "Audits security logs, RLS policies, backups, and Vercel/Supabase health",
+          "Signs off Privacy Policy, Terms of Use, Research Disclaimer, and institutional stands",
         ],
       },
       {
-        id: "operations-admin",
-        title: "Operations & People Administrator",
+        id: "operations-administrator",
+        title: "Operations Administrator",
         points: [
-          "Portal Access: Administrator",
+          "Access Role: Administrator",
           "Reports to: Director 2 (Co-Founder)",
-          "Onboards Editors, Authors, and Subscribers via Users & Permissions",
-          "Maintains verified Contributor biographies and designations",
-          "Manages website navigation menus and portal Overview visibility",
+          "Onboards Editors, Authors, and public Contributor profiles",
+          "Manages website pages, navigation menus, and portal visibility per role",
+          "Handles day-to-day institutional settings",
         ],
       },
-      {
-        id: "security-maintainer",
-        title: "Platform Security & Systems Maintainer",
-        points: [
-          "Portal Access: Super Admin",
-          "Reports to: Director 2 (Co-Founder)",
-          "Audits Supabase RLS policies, backups, and authentication controls",
-          "Manages API credentials, rate limits, and HTTP security headers",
-          "Monitors Vercel hosting and Resend email delivery health",
-        ],
-      },
+    ],
+  },
+];
+
+const ACCESS_ROLE_PROFILES = [
+  {
+    role: "Super Admin",
+    points: [
+      "Assigned to: Co-Founders (Directors 1 & 2)",
+      "Can create/revoke Administrators & Super Admins, inspect Audit Logs, and manage all settings",
+    ],
+  },
+  {
+    role: "Administrator",
+    points: [
+      "Assigned to: Operations, Outreach, Events & Publications leads",
+      "Can add Editors/Authors, manage Contributors, Events, Enquiries, Newsletter & Publications",
+    ],
+  },
+  {
+    role: "Editor",
+    points: [
+      "Assigned to: Research, OSINT & Editorial leads",
+      "Can review, approve, schedule, and publish articles, Intelligence Desk entries, datasets & SEO",
+    ],
+  },
+  {
+    role: "Author",
+    points: [
+      "Assigned to: Research Fellows, Analysts & Guest Contributors",
+      "Can create and edit own drafts and submit for review; cannot publish or access admin settings",
     ],
   },
 ];
@@ -292,14 +211,12 @@ function DepartmentNode({
 }) {
   return (
     <div className="border border-[#2C1E12] bg-[#EDE7DB]">
-      {/* Department Title Only */}
       <div className="border-b border-[#4A3522]/40 bg-[#E4DDD0]/70 px-4 py-2.5">
         <h3 className="text-xs sm:text-sm font-bold tracking-wide text-[#111111] uppercase">
           {dept.number}. {dept.name}
         </h3>
       </div>
 
-      {/* Positions List with Individual Dropdowns */}
       <ul className="divide-y divide-[#4A3522]/25">
         {dept.positions.map((pos) => {
           const isOpen = Boolean(openPositions[pos.id]);
@@ -338,6 +255,7 @@ function DepartmentNode({
 
 export function OrgChartClient() {
   const [openPositions, setOpenPositions] = useState<Record<string, boolean>>({});
+  const [showRolesKey, setShowRolesKey] = useState(false);
 
   const allExpanded = ALL_POSITION_IDS.every((id) => Boolean(openPositions[id]));
 
@@ -360,14 +278,40 @@ export function OrgChartClient() {
         <h1 className="text-2xl sm:text-3xl font-bold tracking-wider text-[#111111] uppercase">
           Institutional Organisation Chart
         </h1>
-        <button
-          type="button"
-          onClick={toggleAll}
-          className="border border-[#4A3522] bg-[#E4DDD0] px-3.5 py-2 text-xs font-bold text-[#111111] uppercase hover:bg-[#DCD3C4]"
-        >
-          {allExpanded ? "Collapse All" : "Expand All"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setShowRolesKey((prev) => !prev)}
+            aria-expanded={showRolesKey}
+            className="border border-[#4A3522] bg-[#EDE7DB] px-3.5 py-2 text-xs font-bold text-[#111111] uppercase hover:bg-[#E4DDD0]"
+          >
+            {showRolesKey ? "Hide Access Roles (4)" : "Access Roles (4)"}
+          </button>
+          <button
+            type="button"
+            onClick={toggleAll}
+            className="border border-[#4A3522] bg-[#E4DDD0] px-3.5 py-2 text-xs font-bold text-[#111111] uppercase hover:bg-[#DCD3C4]"
+          >
+            {allExpanded ? "Collapse All" : "Expand All"}
+          </button>
+        </div>
       </div>
+
+      {/* Collapsible 4 Access Roles Summary */}
+      {showRolesKey && (
+        <div className="grid gap-3 border border-[#2C1E12] bg-[#E4DDD0] p-4 sm:grid-cols-2 lg:grid-cols-4">
+          {ACCESS_ROLE_PROFILES.map((item) => (
+            <div key={item.role} className="border border-[#4A3522]/50 bg-[#EDE7DB] p-3 text-xs">
+              <p className="font-bold text-[#111111] uppercase">{item.role}</p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#2C1E12]">
+                {item.points.map((pt) => (
+                  <li key={pt}>{pt}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Clean Hierarchical Org Chart */}
       <section aria-label="Organisational chart of positions and departments">
@@ -385,7 +329,7 @@ export function OrgChartClient() {
         <div className="mx-auto h-6 w-px bg-[#2C1E12]" aria-hidden="true" />
         <div className="hidden lg:block mx-auto w-1/2 border-t-2 border-[#2C1E12]" aria-hidden="true" />
 
-        {/* Tier II: Dual Directors -> Tier III: Departments & Positions */}
+        {/* Tier II: Dual Directors -> Tier III: 4 Departments & 11 Positions */}
         <div className="grid gap-8 lg:grid-cols-2">
           {/* Director 1 Column */}
           <div className="flex flex-col">

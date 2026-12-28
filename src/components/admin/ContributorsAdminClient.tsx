@@ -8,12 +8,7 @@ import { slugifyText } from "@/lib/utils";
 const ROLES: ContributorRoleTitle[] = [
   "Founder",
   "Director",
-  "Research Director",
-  "Senior Research Fellow",
   "Research Fellow",
-  "Associate Fellow",
-  "Visiting Fellow",
-  "Research Associate",
   "Guest Contributor",
   "Editorial Board Member",
 ];
