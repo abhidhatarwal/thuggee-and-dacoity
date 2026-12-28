@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildAnalyticsSummary, createInitialSeedData } from "../data/seed-data";
-import { buildCitations, canActorAssignRole, canTransitionArticleStatus, estimateReadingTimeMinutes, hasMinimumRole, isAuthorRole } from "../security";
+import { buildCitations, canActorAssignRole, canTransitionArticleStatus, estimateReadingTimeMinutes, hasMinimumRole, isAuthorRole, isExecutiveRole } from "../security";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "../supabase/server";
 import type {
   AnalyticsSummary,
@@ -17,6 +17,7 @@ import type {
   CountryProfile,
   Dataset,
   EditorialReview,
+  EmailDispatchRecord,
   EventRegistration,
   IntelligenceEntry,
   MediaAsset,
@@ -2522,4 +2523,65 @@ export async function sbRestoreDemoContent(actor: UserProfile): Promise<void> {
     .update({ demo_content_removed: false, featured_article_ids: seed.siteSettings.featuredArticleIds })
     .eq("setting_key", "global");
   await logAudit(db, actor, "demo_content.restored", "site_settings", "global");
+}
+
+function mapEmailDispatchRow(r: Record<string, unknown>): EmailDispatchRecord {
+  return {
+    id: String(r.id),
+    senderUserId: r.sender_user_id ? String(r.sender_user_id) : null,
+    senderEmail: r.sender_email ? String(r.sender_email) : null,
+    fromAddress: String(r.from_address),
+    recipientEmails: Array.isArray(r.recipient_emails) ? (r.recipient_emails as string[]) : [],
+    recipientCount: Number(r.recipient_count || 0),
+    subject: String(r.subject),
+    bodyMarkdown: String(r.body_markdown),
+    status: r.status as EmailDispatchRecord["status"],
+    providerIds: Array.isArray(r.provider_ids) ? (r.provider_ids as string[]) : [],
+    errorDetails: r.error_details ? String(r.error_details) : null,
+    createdAt: String(r.created_at),
+  };
+}
+
+export async function sbListEmailDispatchesAdmin(actor: UserProfile): Promise<EmailDispatchRecord[]> {
+  const db = await getDbClient();
+  let query = db.from("email_dispatches").select("*").order("created_at", { ascending: false }).limit(100);
+  if (!isExecutiveRole(actor.roleSlug)) {
+    query = query.eq("sender_user_id", actor.id);
+  }
+  const { data } = await query;
+  return (data ?? []).map(mapEmailDispatchRow);
+}
+
+export async function sbRecordEmailDispatch(
+  actor: UserProfile,
+  input: Omit<EmailDispatchRecord, "id" | "senderUserId" | "senderEmail" | "createdAt">
+): Promise<EmailDispatchRecord> {
+  const db = await getDbClient();
+  const id = crypto.randomUUID();
+  const { data, error } = await db
+    .from("email_dispatches")
+    .insert({
+      id,
+      sender_user_id: actor.id,
+      sender_email: actor.email,
+      from_address: input.fromAddress,
+      recipient_emails: input.recipientEmails,
+      recipient_count: input.recipientCount,
+      subject: input.subject,
+      body_markdown: input.bodyMarkdown,
+      status: input.status,
+      provider_ids: input.providerIds,
+      error_details: input.errorDetails ?? null,
+    })
+    .select("*")
+    .single();
+  if (error || !data) {
+    throw new Error(error?.message || "Failed to persist email dispatch.");
+  }
+  await logAudit(db, actor, "email.dispatch", "email_dispatch", id, {
+    fromAddress: input.fromAddress,
+    recipientCount: input.recipientCount,
+    status: input.status,
+  });
+  return mapEmailDispatchRow(data);
 }

@@ -11,6 +11,7 @@ import {
   FileText,
   Image as ImageIcon,
   LayoutDashboard,
+  Mail,
   Menu,
   Settings,
   Users,
@@ -80,6 +81,12 @@ const ADMIN_WORKSPACES: WorkspaceDef[] = [
       { label: "Contact Enquiries", href: "/admin/enquiries", moduleKey: "enquiries" },
       { label: "Dispatch Registry", href: "/admin/newsletter", moduleKey: "newsletter" },
     ],
+  },
+  {
+    id: "email",
+    label: "Email Dispatch",
+    icon: Mail,
+    tabs: [{ label: "Email Dispatch", href: "/admin/email", moduleKey: "email" }],
   },
   {
     id: "media",

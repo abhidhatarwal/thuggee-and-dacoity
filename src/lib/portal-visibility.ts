@@ -73,6 +73,7 @@ export const PORTAL_NAV_DEFINITIONS: Array<{
   { label: "Registrations", href: "/admin/registrations", moduleKey: "registrations" },
   { label: "Newsletter", href: "/admin/newsletter", moduleKey: "newsletter" },
   { label: "Contact Enquiries", href: "/admin/enquiries", moduleKey: "enquiries" },
+  { label: "Email Dispatch", href: "/admin/email", moduleKey: "email" },
   { label: "Media Library", href: "/admin/media", moduleKey: "media" },
   { label: "Users & Permissions", href: "/admin/users", moduleKey: "users" },
   { label: "Website Pages", href: "/admin/pages", moduleKey: "pages" },

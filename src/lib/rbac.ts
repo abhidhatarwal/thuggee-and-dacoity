@@ -28,6 +28,7 @@ export type AdminModuleKey =
   | "registrations"
   | "newsletter"
   | "enquiries"
+  | "email"
   | "media"
   | "users"
   | "pages"
@@ -148,6 +149,7 @@ export const MODULE_ALLOWED_ROLES: Record<AdminModuleKey, PrimaryRoleSlug[]> = {
   registrations: ["ceo", "coo", "outreach"],
   newsletter: ["ceo", "coo", "outreach"],
   enquiries: ["ceo", "coo", "outreach"],
+  email: ["ceo", "coo", "operations", "research", "outreach", "publications", "editor"],
   media: ALL_STAFF,
   users: ["ceo", "coo", "operations"],
   pages: ["ceo", "coo", "operations"],

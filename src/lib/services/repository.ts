@@ -9,6 +9,7 @@ import {
   hasMinimumRole,
   hashPassword,
   isAuthorRole,
+  isExecutiveRole,
 } from "../security";
 import { isSupabaseConfigured } from "../supabase/config";
 import * as sb from "./supabase-repository";
@@ -25,6 +26,7 @@ import type {
   CountryProfile,
   Dataset,
   EditorialReview,
+  EmailDispatchRecord,
   EventRegistration,
   IntelligenceEntry,
   MediaAsset,
@@ -1783,5 +1785,47 @@ export async function restoreDemoContent(actor: UserProfile): Promise<void> {
       metadata: {},
       createdAt: new Date().toISOString(),
     });
+  });
+}
+
+export async function listEmailDispatchesAdmin(actor: UserProfile): Promise<EmailDispatchRecord[]> {
+  if (isSupabaseConfigured()) return sb.sbListEmailDispatchesAdmin(actor);
+  const store = readLocalStore();
+  const rows = store.emailDispatches ?? [];
+  if (isExecutiveRole(actor.roleSlug)) return rows;
+  return rows.filter((d) => d.senderUserId === actor.id);
+}
+
+export async function recordEmailDispatch(
+  actor: UserProfile,
+  input: Omit<EmailDispatchRecord, "id" | "senderUserId" | "senderEmail" | "createdAt">
+): Promise<EmailDispatchRecord> {
+  if (isSupabaseConfigured()) return sb.sbRecordEmailDispatch(actor, input);
+  return mutateLocalStore((store) => {
+    store.emailDispatches ??= [];
+    const record: EmailDispatchRecord = {
+      id: crypto.randomUUID(),
+      senderUserId: actor.id,
+      senderEmail: actor.email,
+      createdAt: new Date().toISOString(),
+      ...input,
+    };
+    store.emailDispatches.unshift(record);
+    store.auditLogs.unshift({
+      id: crypto.randomUUID(),
+      actorId: actor.id,
+      actorEmail: actor.email,
+      actorRole: actor.roleSlug,
+      action: "email.dispatch",
+      resourceType: "email_dispatch",
+      resourceId: record.id,
+      metadata: {
+        fromAddress: record.fromAddress,
+        recipientCount: record.recipientCount,
+        status: record.status,
+      },
+      createdAt: record.createdAt,
+    });
+    return record;
   });
 }

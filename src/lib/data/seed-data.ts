@@ -12,6 +12,7 @@ import type {
   CountryProfile,
   Dataset,
   EditorialReview,
+  EmailDispatchRecord,
   EventRegistration,
   IntelligenceEntry,
   MediaAsset,
@@ -55,6 +56,7 @@ export interface LocalStoreData {
   eventRegistrations: EventRegistration[];
   newsletterSubscribers: NewsletterSubscriber[];
   newsletterCampaigns: NewsletterCampaign[];
+  emailDispatches: EmailDispatchRecord[];
   contactEnquiries: ContactEnquiry[];
   mediaAssets: MediaAsset[];
   websitePages: WebsitePage[];
@@ -1621,6 +1623,7 @@ Demonstration profiles, events, and datasets marked as demonstration items exist
     eventRegistrations: [],
     newsletterSubscribers: [],
     newsletterCampaigns: [],
+    emailDispatches: [],
     contactEnquiries: [],
     mediaAssets,
     websitePages,

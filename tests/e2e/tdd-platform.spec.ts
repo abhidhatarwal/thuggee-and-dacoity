@@ -243,7 +243,7 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
       await expect(page.getByText(`Signed in as ${acc.expectedName} (${acc.expectedLabel})`)).toBeVisible();
 
       const sidebarCount = await page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link").count();
-      expect(sidebarCount).toBeLessThanOrEqual(8);
+      expect(sidebarCount).toBeLessThanOrEqual(9);
 
       if (acc.canSettings) {
         await page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link", { name: "Team & Org Chart" }).click();
@@ -316,7 +316,7 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await page.goto("/admin/settings");
     await expect(page).toHaveURL(/\/admin$/);
 
-    // 2. Research Chief can open Intelligence Desk but is blocked from Events & Publications
+    // 2. Research Chief opens Intelligence Desk & Department Email Dispatch, blocked from Events/Publications & sender spoofing
     await page.context().clearCookies();
     await page.goto("/auth/login");
     await page.getByLabel("Email Address").fill("research@thetdd.org");
@@ -327,6 +327,29 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await expect(page).toHaveURL(/\/admin\/intelligence$/);
     await page.goto("/admin/publications");
     await expect(page).toHaveURL(/\/admin$/);
+
+    await page.goto("/admin/email");
+    await expect(page.getByRole("heading", { name: "Department Email Dispatch", exact: true })).toBeVisible();
+    const senderOptions = await page.locator("#from-dept-email option").allInnerTexts();
+    expect(senderOptions).toHaveLength(1);
+    expect(senderOptions[0]).toContain("research@thetdd.org");
+
+    const spoofSenderRes = await page.request.post("/api/admin/email", {
+      data: {
+        fromEmail: "ceo@thetdd.org",
+        recipients: ["external@example.com"],
+        subject: "Unauthorized Sender Test",
+        bodyText: "Attempting to spoof CEO email.",
+      },
+    });
+    expect(spoofSenderRes.status()).toBe(403);
+
+    await page.getByLabel(/External or Additional Email Addresses/i).fill("guest-fellow@example.org");
+    await page.getByLabel(/Subject/i).fill("Research Desk Briefing Note");
+    await page.getByLabel(/Message Body/i).fill("Please find our upcoming briefing call details attached.");
+    await page.getByRole("button", { name: "Send Official Email" }).click();
+    await expect(page.getByRole("status")).toContainText(/Dispatch logged|Email dispatched/i);
+    await expect(page.getByText("Research Desk Briefing Note")).toBeVisible();
 
     // 3. Operations Chief manages Authors/Chiefs/Settings, blocked from CEO/COO/Operations escalation & Audit Logs/Org Chart
     await page.context().clearCookies();

@@ -15,11 +15,14 @@ export type TransactionalEmailKind =
   | "event_registration"
   | "event_cancellation"
   | "contributor_invitation"
-  | "newsletter_campaign";
+  | "newsletter_campaign"
+  | "institutional_dispatch";
 
 export interface SendEmailPayload {
   kind: TransactionalEmailKind;
   to: string;
+  from?: string;
+  replyTo?: string;
   subject: string;
   previewText: string;
   heading: string;
@@ -35,6 +38,43 @@ export interface EmailSendResult {
   error?: string;
 }
 
+export interface ResendDomainStatus {
+  configured: boolean;
+  verifiedDomains: string[];
+  unverifiedDomains: string[];
+  checkFailed?: boolean;
+}
+
+export async function getResendDomainStatus(): Promise<ResendDomainStatus> {
+  if (!isResendConfigured()) {
+    return { configured: false, verifiedDomains: [], unverifiedDomains: [] };
+  }
+
+  try {
+    const res = await fetch("https://api.resend.com/domains", {
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return { configured: true, verifiedDomains: [], unverifiedDomains: [], checkFailed: true };
+    }
+    const json = (await res.json()) as {
+      data?: Array<{ name?: string; status?: string }>;
+    };
+    const rows = Array.isArray(json.data) ? json.data : [];
+    const verifiedDomains = rows
+      .filter((d) => d.status === "verified" && typeof d.name === "string")
+      .map((d) => String(d.name).toLowerCase());
+    const unverifiedDomains = rows
+      .filter((d) => d.status !== "verified" && typeof d.name === "string")
+      .map((d) => String(d.name).toLowerCase());
+
+    return { configured: true, verifiedDomains, unverifiedDomains };
+  } catch {
+    return { configured: true, verifiedDomains: [], unverifiedDomains: [], checkFailed: true };
+  }
+}
+
 export async function sendInstitutionalEmail(payload: SendEmailPayload): Promise<EmailSendResult> {
   if (!isResendConfigured()) {
     return {
@@ -45,10 +85,11 @@ export async function sendInstitutionalEmail(payload: SendEmailPayload): Promise
 
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
-    const from = process.env.RESEND_FROM_EMAIL || "TDD Research Desk <notifications@thetdd.online>";
+    const from = payload.from || process.env.RESEND_FROM_EMAIL || "TDD Research Desk <notifications@thetdd.org>";
     const { data, error } = await resend.emails.send({
       from,
       to: payload.to,
+      replyTo: payload.replyTo,
       subject: payload.subject,
       react: TddInstitutionalEmail({
         previewText: payload.previewText,

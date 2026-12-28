@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { findAuthorizedSender, getAllowedDepartmentSenders, parseEmailRecipientList } from "@/lib/email-senders";
 import { getRolePortalVisibility, normalizePortalVisibility } from "@/lib/portal-visibility";
 import {
   buildCitations,
@@ -171,5 +172,24 @@ describe("Security, RBAC & Editorial Workflow", () => {
     });
     expect(sanitized.author.overviewSections.activitySummary).toBe(true);
     expect(sanitized.author.hiddenPages).toEqual(["/admin/media"]);
+  });
+
+  it("restricts department email senders per role and parses recipient lists cleanly", () => {
+    expect(getAllowedDepartmentSenders("ceo").length).toBeGreaterThanOrEqual(8);
+    expect(findAuthorizedSender("research", "research@thetdd.org")?.email).toBe("research@thetdd.org");
+    expect(findAuthorizedSender("research", "ceo@thetdd.org")).toBeNull();
+    expect(findAuthorizedSender("outreach", "outreach@thetdd.org")?.email).toBe("outreach@thetdd.org");
+    expect(findAuthorizedSender("outreach", "media@thetdd.org")?.email).toBe("media@thetdd.org");
+    expect(findAuthorizedSender("publications", "publication@thetdd.org")?.email).toBe("publication@thetdd.org");
+    expect(getAllowedDepartmentSenders("author")).toEqual([]);
+    expect(getAllowedDepartmentSenders("reader")).toEqual([]);
+
+    const parsed = parseEmailRecipientList([
+      "ceo@thetdd.org",
+      "external@example.edu, partner@org.in\nCEO@THETDD.ORG",
+      "not-an-email",
+    ]);
+    expect(parsed.valid).toEqual(["ceo@thetdd.org", "external@example.edu", "partner@org.in"]);
+    expect(parsed.invalid).toEqual(["not-an-email"]);
   });
 });

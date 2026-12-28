@@ -557,3 +557,18 @@ export interface AnalyticsSummary {
   topTopics: Array<{ topic: string; count: number }>;
   recentSearches: string[];
 }
+
+export interface EmailDispatchRecord {
+  id: string;
+  senderUserId?: string | null;
+  senderEmail?: string | null;
+  fromAddress: string;
+  recipientEmails: string[];
+  recipientCount: number;
+  subject: string;
+  bodyMarkdown: string;
+  status: "sent" | "partial" | "queued_pending_credentials" | "failed";
+  providerIds: string[];
+  errorDetails?: string | null;
+  createdAt: string;
+}
