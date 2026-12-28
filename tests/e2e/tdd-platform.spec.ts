@@ -238,6 +238,12 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
       await expect(page.getByText(acc.expectedPortal)).toBeVisible();
       await expect(page.getByText(`Signed in as ${acc.expectedName} (${acc.expectedLabel})`)).toBeVisible();
 
+      if (acc.expectedLabel === "SUPER ADMIN") {
+        await expect(page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link", { name: "Organisation Chart" })).toBeVisible();
+      } else {
+        await expect(page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link", { name: "Organisation Chart" })).toHaveCount(0);
+      }
+
       if (acc.expectedLabel === "SUPER ADMIN" || acc.expectedLabel === "ADMINISTRATOR") {
         await expect(page.locator("[data-overview-section='metricsGrid']")).toBeVisible();
         await expect(page.locator("[data-overview-section='activitySummary']")).toBeVisible();
@@ -304,8 +310,10 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     });
     expect(createAdminAttempt.status()).toBe(403);
 
-    // Administrator is redirected away from Security Audit Logs
+    // Administrator is redirected away from Security Audit Logs & Super Admin Organisation Chart
     await page.goto("/admin/audit-logs");
+    await expect(page).toHaveURL(/\/admin$/);
+    await page.goto("/admin/org-chart");
     await expect(page).toHaveURL(/\/admin$/);
 
     // Administrator can configure Author Overview & Sidebar Visibility (cannot alter Super Admin tab)
@@ -327,6 +335,18 @@ test.describe("TDD Institutional Platform — End-to-End Verification", () => {
     await expect(page).toHaveURL(/\/admin/);
     await expect(page.locator("[data-overview-section='activitySummary']")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Admin Modules" }).getByRole("link", { name: "Media Library" })).toHaveCount(0);
+    // Super Admin can access Institutional Organisation Chart
+    await page.context().clearCookies();
+    await page.goto("/auth/login");
+    await page.getByLabel("Email Address").fill("superadmin@thetdd.online");
+    await page.getByLabel("Password").fill("TDD-Admin-Local-2026!");
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page).toHaveURL(/\/admin/);
+    await page.goto("/admin/org-chart");
+    await expect(page.getByRole("heading", { name: "Institutional Organisation Chart" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Founding Council/i })).toBeVisible();
+    await expect(page.getByText("Department of Strategic Research")).toBeVisible();
+    await expect(page.getByText("Department of Operations, Governance & Technology")).toBeVisible();
   });
 
   test("Security hardening: rejects SVG/spoofed uploads, blocks //evil.example redirect, blocks javascript: nav href, and escapes CSV formulas", async ({ page }) => {

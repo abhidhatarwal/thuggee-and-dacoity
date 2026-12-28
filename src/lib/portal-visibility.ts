@@ -71,6 +71,7 @@ export const PORTAL_NAV_DEFINITIONS: Array<{
   { label: "SEO Management", href: "/admin/seo", minRole: "editor" },
   { label: "Analytics", href: "/admin/analytics", minRole: "admin" },
   { label: "Audit Logs", href: "/admin/audit-logs", minRole: "super_admin" },
+  { label: "Organisation Chart", href: "/admin/org-chart", minRole: "super_admin" },
   { label: "General Settings", href: "/admin/settings", minRole: "admin" },
 ];
 

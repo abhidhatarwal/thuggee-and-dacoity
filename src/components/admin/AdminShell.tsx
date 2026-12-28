@@ -21,6 +21,7 @@ import {
   Menu,
   MessageSquare,
   Navigation,
+  Network,
   Search,
   Settings,
   Shield,
@@ -63,6 +64,7 @@ const ADMIN_NAV: NavDef[] = [
   { label: "SEO Management", href: "/admin/seo", minRole: "editor", icon: Search },
   { label: "Analytics", href: "/admin/analytics", minRole: "admin", icon: BarChart3 },
   { label: "Audit Logs", href: "/admin/audit-logs", minRole: "super_admin", icon: History },
+  { label: "Organisation Chart", href: "/admin/org-chart", minRole: "super_admin", icon: Network },
   { label: "General Settings", href: "/admin/settings", minRole: "admin", icon: Settings },
 ];
 

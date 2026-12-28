@@ -54,6 +54,7 @@ export default async function AdminOverviewPage() {
     { label: "Manage Events & Registrations", href: "/admin/events", minRole: "admin" as const },
     { label: "Dispatch Registry & Campaigns", href: "/admin/newsletter", minRole: "admin" as const },
     { label: "Manage Staff & Editorial Members", href: "/admin/users", minRole: "admin" as const },
+    { label: "Institutional Organisation Chart", href: "/admin/org-chart", minRole: "super_admin" as const },
     { label: "Security & Audit Logs", href: "/admin/audit-logs", minRole: "super_admin" as const },
   ].filter((item) => hasMinimumRole(session.user.roleSlug, item.minRole) && !hiddenSet.has(item.href));
 
